@@ -684,7 +684,8 @@ namespace RusskiyViceCitySetup
                         Type shellType = Type.GetTypeFromProgID("WScript.Shell");
                         dynamic shell = Activator.CreateInstance(shellType);
                         dynamic shortcut = shell.CreateShortcut(lnkPath);
-                        shortcut.TargetPath = Path.Combine(_rootDir, "Start-Radio.cmd");
+                        string radioExe = Path.Combine(_rootDir, "RusskiyViceCity-Radio.exe");
+                        shortcut.TargetPath = File.Exists(radioExe) ? radioExe : Path.Combine(_rootDir, "Start-Radio.cmd");
                         shortcut.WorkingDirectory = _rootDir;
                         shortcut.Description = "Запуск ИИ-радио «Русский Вайс-Сити» для GTA VI";
                         shortcut.Save();
@@ -714,7 +715,8 @@ namespace RusskiyViceCitySetup
 
                 if (ans == DialogResult.Yes)
                 {
-                    string starter = Path.Combine(_rootDir, "Start-Radio.cmd");
+                    string radioExe = Path.Combine(_rootDir, "RusskiyViceCity-Radio.exe");
+                    string starter = File.Exists(radioExe) ? radioExe : Path.Combine(_rootDir, "Start-Radio.cmd");
                     if (File.Exists(starter))
                         Process.Start(new ProcessStartInfo(starter) { WorkingDirectory = _rootDir, UseShellExecute = true });
                 }
