@@ -36,7 +36,11 @@ import vice_radio_engine as engine
 RADIO_DIR = Path(__file__).resolve().parent
 load_dotenv(RADIO_DIR / '.env')
 
-TARGET_EXES = ('vodka.exe', 'vodka-continued.exe', 'tequila.exe')
+TARGET_EXES = (
+    'vodka.exe', 'vodka-continued.exe', 'tequila.exe',
+    'americas.exe', 'gta6.exe', 'gtavi.exe', 'recomp.exe',
+)
+TARGET_EXE_KEYWORDS = ('vodka', 'tequila', 'americas', 'gta6', 'gtavi')
 DUCK_DEPTH = 0.34
 
 K = ct.WinDLL('kernel32', use_last_error=True)
@@ -44,6 +48,15 @@ U = ct.WinDLL('user32')
 K.OpenProcess.restype = K.CreateMutexW.restype = U.GetForegroundWindow.restype = ct.c_void_p
 
 _radio_pid = 0
+
+
+def _is_game_exe(name_lower: str) -> bool:
+    custom = os.getenv('GAME_EXE_NAME', '').strip().lower()
+    if custom and name_lower == custom:
+        return True
+    if name_lower in TARGET_EXES:
+        return True
+    return name_lower.endswith('.exe') and any(kw in name_lower for kw in TARGET_EXE_KEYWORDS)
 
 
 def find_game_process() -> Optional[Tuple[int, Path]]:
@@ -59,7 +72,7 @@ def find_game_process() -> Optional[Tuple[int, Path]]:
             sz = ct.c_ulong(1024)
             if K.QueryFullProcessImageNameW(h, 0, buf, ct.byref(sz)):
                 p = Path(buf.value)
-                if p.name.lower() in TARGET_EXES:
+                if _is_game_exe(p.name.lower()):
                     return int(pid), p
         finally:
             K.CloseHandle(h)

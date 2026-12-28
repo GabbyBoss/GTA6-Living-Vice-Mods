@@ -18,18 +18,45 @@ Write-Host '====================================================================
 Write-Host ''
 
 # ------------------------------------------------------------------------------
-# ШАГ 1: Установка Luau-модов в VISE
+# ШАГ 1: Установка Luau-модов в игру (VODKA / Vodka Continued / Tequila / VISE)
 # ------------------------------------------------------------------------------
-Write-Host '[ШАГ 1/3] Установка Luau-скриптов в игру (VISE)' -ForegroundColor Yellow
-Write-Host 'Укажите путь к папке scripts вашего VISE (например: D:\Games\GTA6\VODKA\...\scripts)' -ForegroundColor Gray
-Write-Host 'Или просто нажмите Enter, чтобы пропустить шаг и настроить только радио.' -ForegroundColor DarkGray
-$scriptsDir = (Read-Host 'Путь к папке scripts').Trim('"').Trim()
+Write-Host '[ШАГ 1/3] Установка Luau-скриптов в игру (все сборки с VISE)' -ForegroundColor Yellow
+Write-Host 'Поддерживаются: VODKA (все версии), Vodka Continued, Tequila, Americas и любые сборки с VISE.' -ForegroundColor Gray
+Write-Host 'Укажите папку игры/лаунчера ИЛИ сразу папку scripts (Enter — пропустить и настроить только радио):' -ForegroundColor DarkGray
+$inputDir = (Read-Host 'Путь к папке лаунчера или scripts').Trim('"').Trim()
 
+$scriptsDir = ''
 $viseLogPath = ''
-if (-not [string]::IsNullOrWhiteSpace($scriptsDir)) {
-    if (-not (Test-Path $scriptsDir)) {
-        Write-Host "[!] Папка не найдена: $scriptsDir" -ForegroundColor Red
+if (-not [string]::IsNullOrWhiteSpace($inputDir)) {
+    if (-not (Test-Path $inputDir)) {
+        Write-Host "[!] Папка не найдена: $inputDir" -ForegroundColor Red
         exit 1
+    }
+    # Автоматический поиск папки scripts для любых версий декомпиляторов/лаунчеров
+    if ((Split-Path -Leaf $inputDir).ToLower() -eq 'scripts') {
+        $scriptsDir = $inputDir
+    } else {
+        $candidates = @(
+            (Join-Path $inputDir 'scripts'),
+            (Join-Path $inputDir 'app\scripts'),
+            (Join-Path $inputDir 'VISE\scripts'),
+            (Join-Path $inputDir 'plugins\scripts'),
+            (Join-Path $inputDir 'Radio\scripts')
+        )
+        foreach ($c in $candidates) {
+            if (Test-Path $c) { $scriptsDir = $c; break }
+        }
+        if (-not $scriptsDir) {
+            $found = Get-ChildItem -Path $inputDir -Directory -Recurse -Depth 3 -Filter 'scripts' -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($found) { $scriptsDir = $found.FullName }
+        }
+        if (-not $scriptsDir) {
+            $scriptsDir = Join-Path $inputDir 'scripts'
+            New-Item -ItemType Directory -Path $scriptsDir -Force | Out-Null
+            Write-Host "  [NEW] Создана папка: $scriptsDir" -ForegroundColor DarkCyan
+        } else {
+            Write-Host "  [AUTO] Найдена папка scripts: $scriptsDir" -ForegroundColor DarkCyan
+        }
     }
     $modFiles = @(
         @("$root\scripts\DynamicWardrobe.luau", "$scriptsDir\DynamicWardrobe.luau"),
@@ -49,7 +76,7 @@ if (-not [string]::IsNullOrWhiteSpace($scriptsDir)) {
     }
     # Попробуем автоматически найти vise.log рядом с папкой scripts
     $parentDir = Split-Path -Parent $scriptsDir
-    foreach ($cand in @((Join-Path $parentDir 'vise.log'), (Join-Path (Split-Path -Parent $parentDir) 'vise.log'))) {
+    foreach ($cand in @((Join-Path $parentDir 'vise.log'), (Join-Path (Split-Path -Parent $parentDir) 'vise.log'), (Join-Path $inputDir 'vise.log'))) {
         if (Test-Path $cand) {
             $viseLogPath = $cand
             Write-Host "  [AUTO] Найден vise.log: $viseLogPath" -ForegroundColor DarkCyan
