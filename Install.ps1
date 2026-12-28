@@ -38,10 +38,11 @@ function Ensure-Python {
     foreach ($p in $pyDirs) {
         if (Test-Path $p) { return $p }
     }
-    Write-Host '  [*] Python не найден — устанавливаю Python 3.11 автоматически через winget...' -ForegroundColor Yellow
+    Write-Host '  [*] Python не найден — устанавливаю Python 3.11 автоматически...' -ForegroundColor Yellow
     $winget = Get-Command winget -ErrorAction SilentlyContinue
     if ($winget) {
-        & winget install -e --id Python.Python.3.11 --silent --accept-package-agreements --accept-source-agreements
+        Write-Host '      Пробую установку через winget...' -ForegroundColor Gray
+        & winget install -e --id Python.Python.3.11 --silent --accept-package-agreements --accept-source-agreements 2>$null
         foreach ($p in $pyDirs) {
             if (Test-Path $p) {
                 Write-Host "  [OK] Python установлен: $p" -ForegroundColor Green
@@ -52,8 +53,27 @@ function Ensure-Python {
         $c = Get-Command python -ErrorAction SilentlyContinue
         if ($c -and $c.Source -notmatch 'WindowsApps\\python') { return $c.Source }
     }
-    Write-Host '  [!] Не удалось установить Python автоматически.' -ForegroundColor Red
-    Write-Host '      Установите Python 3.11 с https://www.python.org/downloads/ (галочка Add Python to PATH) и запустите Install.cmd снова.' -ForegroundColor Yellow
+    # Резервная полностью автоматическая загрузка официального установщика с python.org (если нет winget)
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $pyUrl = 'https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe'
+        $pySetup = Join-Path $env:TEMP 'python-3.11.9-amd64.exe'
+        Write-Host '      Скачиваю официальный Python 3.11.9 с python.org (~25 МБ)...' -ForegroundColor Gray
+        Invoke-WebRequest -Uri $pyUrl -OutFile $pySetup -UseBasicParsing
+        Write-Host '      Тихая установка Python 3.11.9 (подождите 20-40 сек)...' -ForegroundColor Gray
+        Start-Process -FilePath $pySetup -ArgumentList '/quiet InstallAllUsers=0 PrependPath=1 Include_test=0 Include_doc=0' -Wait
+        Remove-Item $pySetup -Force -ErrorAction SilentlyContinue
+        foreach ($p in $pyDirs) {
+            if (Test-Path $p) {
+                Write-Host "  [OK] Python 3.11.9 установлен автоматически: $p" -ForegroundColor Green
+                return $p
+            }
+        }
+    } catch {
+        Write-Host "  [!] Ошибка автозагрузки Python: $($_.Exception.Message)" -ForegroundColor Red
+    }
+    Write-Host '  [!] Не удалось установить Python автоматически (проверьте интернет).' -ForegroundColor Red
+    Write-Host '      Вы можете поставить Python 3.11 вручную с https://www.python.org/downloads/ (галочка Add Python to PATH).' -ForegroundColor Yellow
     exit 1
 }
 
