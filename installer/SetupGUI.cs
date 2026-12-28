@@ -46,6 +46,7 @@ namespace RusskiyViceCitySetup
         private readonly Label _lblFishKey;
         private readonly LinkLabel _lnkFishKey;
         private readonly TextBox _txtStation;
+        private readonly ComboBox _cmbMusicSource;
 
         private readonly Button _btnInstall;
         private readonly ProgressBar _progress;
@@ -57,7 +58,7 @@ namespace RusskiyViceCitySetup
             _radioDir = Path.Combine(_rootDir, "radio");
 
             Text = "Русский Вайс-Сити — Установщик ИИ-радио для GTA VI";
-            Size = new Size(650, 720);
+            Size = new Size(650, 755);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -82,7 +83,7 @@ namespace RusskiyViceCitySetup
             };
             var lblSub = new Label
             {
-                Text = "Живые русские ведущие для Яндекс Музыки • Всё в комплекте (VODKA / Tequila / VISE)",
+                Text = "Живые русские ведущие для Яндекс Музыки, Spotify, VK, YouTube Music и др. • Всё в комплекте",
                 Font = new Font("Segoe UI", 9f),
                 ForeColor = Color.FromArgb(190, 195, 218),
                 Location = new Point(22, 42),
@@ -202,7 +203,28 @@ namespace RusskiyViceCitySetup
             Controls.Add(new Label { Text = "Название радиостанции:", Location = new Point(20, y + 3), AutoSize = true });
             _txtStation = MakeTextBox("Русский Вайс-Сити", 185, y, 310);
             Controls.Add(_txtStation);
-            y += 46;
+            y += 34;
+
+            Controls.Add(new Label { Text = "Источник музыки:", Location = new Point(20, y + 3), AutoSize = true });
+            _cmbMusicSource = new ComboBox
+            {
+                Location = new Point(185, y),
+                Size = new Size(430, 24),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                BackColor = Color.FromArgb(30, 32, 52),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+            _cmbMusicSource.Items.AddRange(new object[]
+            {
+                "Авто — любой плеер (Яндекс Музыка, Spotify, VK, YouTube Music, Apple Music)",
+                "Только Яндекс Музыка",
+                "Только Spotify",
+                "Только браузер (YouTube Music / VK / SoundCloud)"
+            });
+            _cmbMusicSource.SelectedIndex = 0;
+            Controls.Add(_cmbMusicSource);
+            y += 42;
 
             // Install button + progress
             _btnInstall = new Button
@@ -463,6 +485,10 @@ namespace RusskiyViceCitySetup
             string hostA = _rbCustom.Checked && !string.IsNullOrWhiteSpace(_txtHostAName.Text) ? _txtHostAName.Text.Trim() : "Настя";
             string hostB = _rbCustom.Checked && !string.IsNullOrWhiteSpace(_txtHostBName.Text) ? _txtHostBName.Text.Trim() : "Антон";
 
+            string[] srcMap = new[] { "auto", "yandex", "spotify", "browser" };
+            string musicSource = (_cmbMusicSource.SelectedIndex >= 0 && _cmbMusicSource.SelectedIndex < srcMap.Length)
+                ? srcMap[_cmbMusicSource.SelectedIndex] : "auto";
+
             var selectedDirs = new List<string>();
             foreach (var item in _buildsList.CheckedItems) selectedDirs.Add(item.ToString());
 
@@ -523,6 +549,7 @@ namespace RusskiyViceCitySetup
                     Directory.CreateDirectory(_radioDir);
                     string envText = string.Join("\r\n", new[]
                     {
+                        "MUSIC_SOURCE=" + musicSource,
                         "VOICE_MODE=" + voiceMode,
                         "GEMINI_API_KEY=" + geminiKey,
                         "FISH_API_KEY=" + (voiceMode == "gemini_default" ? "" : fishKey),
@@ -558,7 +585,7 @@ namespace RusskiyViceCitySetup
 
                 var ans = MessageBox.Show(this,
                     "Радио «" + station + "» успешно установлено!\n\n" +
-                    "1. Откройте Яндекс Музыку (включите плейлист и поставьте на паузу).\n" +
+                    "1. Включите свой плейлист (Яндекс Музыка, Spotify, VK Музыка, YouTube Music, Apple Music или браузер).\n" +
                     "2. Запустите ярлык «Русский Вайс-Сити — Радио (GTA VI)» на рабочем столе.\n" +
                     "3. Заходите в GTA VI!\n\n" +
                     "Запустить радио прямо сейчас?",

@@ -120,23 +120,75 @@ class RadioState:
         return None
 
 
+PLAYER_PROCESS_KEYWORDS = (
+    'яндекс музыка', 'yandexmusic', 'spotify', 'applemusic', 'itunes',
+    'aimp', 'foobar2000', 'vlc', 'musicbee', 'winamp', 'tidal', 'deezer',
+    'chrome', 'msedge', 'browser', 'firefox', 'opera', 'brave', 'vivaldi',
+)
+
+
 def _collect_duck_sessions():
     from pycaw.pycaw import AudioUtilities
-    yandex, game = [], []
+    my_pid = os.getpid()
+    players, game = [], []
     for s in AudioUtilities.GetAllSessions():
         try:
+            if s.ProcessId == my_pid:
+                continue
             vol = s.SimpleAudioVolume
             old = vol.GetMasterVolume()
             if old <= 0.02 or vol.GetMute():
                 continue
             pname = (s.Process.name() if s.Process else '').lower()
-            if ('яндекс музыка' in pname or 'yandexmusic' in pname) and s.State == 1:
-                yandex.append([vol, old, old])
+            if s.State == 1 and any(kw in pname for kw in PLAYER_PROCESS_KEYWORDS):
+                players.append([vol, old, old])
             elif s.ProcessId == _radio_pid:
                 game.append([vol, old, old])
         except Exception:
             continue
-    return yandex if yandex else game
+    return players if players else game
+
+
+async def _poll_smtc(music_source: str = 'auto') -> Optional[Tuple[str, str]]:
+    """Return (track_key, app_id) for the currently playing Windows SMTC media session."""
+    try:
+        from winrt.windows.media.control import (
+            GlobalSystemMediaTransportControlsSessionManager as Mgr,
+            GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
+        )
+        mgr = await Mgr.request_async()
+        sessions = list(mgr.get_sessions() or [])
+        cur = mgr.get_current_session()
+        if cur:
+            sessions = [cur] + [s for s in sessions if s.source_app_user_model_id != cur.source_app_user_model_id]
+
+        src = (music_source or 'auto').strip().lower()
+        for sess in sessions:
+            try:
+                info = sess.get_playback_info()
+                if not info or info.playback_status != Status.PLAYING:
+                    continue
+                app_id = (sess.source_app_user_model_id or '').lower()
+                if src == 'spotify' and 'spotify' not in app_id:
+                    continue
+                if src == 'yandex' and 'yandex' not in app_id:
+                    continue
+                if src == 'browser' and not any(b in app_id for b in ('chrome', 'edge', 'firefox', 'yandex', 'opera', 'brave')):
+                    continue
+                props = await sess.try_get_media_properties_async()
+                if not props:
+                    continue
+                title = (props.title or '').strip()
+                artist = (props.artist or '').strip()
+                if not title:
+                    continue
+                key = f'{title} / {artist}' if artist else title
+                return key, app_id
+            except Exception:
+                continue
+    except Exception:
+        pass
+    return None
 
 
 async def play_with_ducking(clip: Tuple[bytes, float], valid) -> bool:
@@ -201,6 +253,7 @@ def pack_wav(x, sr: int) -> Tuple[bytes, float]:
 async def run_loop(pid: int, game_exe: Path) -> None:
     global _radio_pid
     _radio_pid = pid
+    music_source = os.getenv('MUSIC_SOURCE', 'auto').strip().lower() or 'auto'
     radio_log = Path(os.getenv('RADIO_LOG_PATH', '')) if os.getenv('RADIO_LOG_PATH') else (game_exe.parent / 'plugins' / 'yandex_radio.log')
     vise_log = Path(os.getenv('VISE_LOG_PATH', '')) if os.getenv('VISE_LOG_PATH') else (game_exe.parent / 'vise.log')
     proc = ct.c_void_p(K.OpenProcess(0x100000, False, pid))
@@ -210,6 +263,9 @@ async def run_loop(pid: int, game_exe: Path) -> None:
     last_key = ''
     last_t = 0.0
     active_key = ''
+    smtc_last_poll = 0.0
+    smtc_mode = False
+    log_fp = None
 
     def alive() -> bool:
         return bool(proc and K.WaitForSingleObject(proc, 0) == 258)
@@ -217,48 +273,77 @@ async def run_loop(pid: int, game_exe: Path) -> None:
     def active() -> bool:
         return alive() and state.on and is_foreground(pid)
 
-    try:
-        while alive() and not radio_log.exists():
-            await asyncio.sleep(0.5)
-        if not alive():
-            return
-        with radio_log.open('rb') as f:
-            f.seek(max(0, radio_log.stat().st_size - 64000))
-            for raw in f:
-                state.feed(raw.decode('utf-8', 'replace'))
-            logging.info('ViceFM Companion attached to %s (pid=%d)', game_exe.name, pid)
+    logging.info('ViceFM Companion attached to %s (pid=%d, music_source=%s)', game_exe.name, pid, music_source)
+    print(f'[OK] Подключено к {game_exe.name} (источник музыки: {music_source})')
 
-            while alive():
-                if f.tell() > radio_log.stat().st_size:
-                    f.seek(0)
-                for raw in f:
+    try:
+        while alive():
+            # 1) Feed yandex_radio.log if present and allowed by music_source
+            use_ylog = music_source in ('auto', 'yandex') and radio_log.exists()
+            if use_ylog:
+                if log_fp is None:
+                    log_fp = radio_log.open('rb')
+                    log_fp.seek(max(0, radio_log.stat().st_size - 64000))
+                if log_fp.tell() > radio_log.stat().st_size:
+                    log_fp.seek(0)
+                for raw in log_fp:
                     state.feed(raw.decode('utf-8', 'replace'))
-                if task and task.done():
+                    smtc_mode = False
+
+            # 2) Universal Windows SMTC fallback/mode (Spotify, YouTube Music, VK, Apple Music, browser, etc.)
+            now = time.monotonic()
+            if (not use_ylog or not state.on) and (now - smtc_last_poll >= 0.65):
+                smtc_last_poll = now
+                smtc = await _poll_smtc(music_source)
+                if smtc:
+                    s_key, s_app = smtc
+                    smtc_mode = True
+                    state.on = True
+                    state.play = True
+                    state.pending = s_key
+                    if s_key != state.key:
+                        state.key = s_key
+                        state.counter += 1
+                        state.stamp = now
+                        logging.info('SMTC track [%s]: %s', s_app, s_key)
+                elif smtc_mode:
+                    state.on = False
+                    state.play = False
+
+            if task and task.done():
+                try:
+                    if task.result():
+                        heard, last_key, last_t = seq, active_key, time.monotonic()
+                except Exception:
+                    logging.exception('break error')
+                    heard = seq
+                task = None
+
+            if not task and state.counter != heard and state.key and state.key == last_key and (time.monotonic() - last_t) < 420.0:
+                heard = state.counter
+
+            if not task and state.counter != heard and state.key and state.key == state.pending and state.play and active() and (time.monotonic() - state.stamp) > 0.90:
+                seq, active_key = state.counter, state.key
+                def valid(n=seq, k=state.key):
+                    return active() and state.play and state.counter == n and state.key == k and state.pending == k
+                async def _job(k=state.key, v=valid):
                     try:
-                        if task.result():
-                            heard, last_key, last_t = seq, active_key, time.monotonic()
-                    except Exception:
-                        logging.exception('break error')
-                        heard = seq
-                    task = None
-                if not task and state.counter != heard and state.key and state.key == last_key and (time.monotonic() - last_t) < 420.0:
-                    heard = state.counter
-                if not task and state.counter != heard and state.key and state.key == state.pending and state.play and active() and (time.monotonic() - state.stamp) > 0.90:
-                    seq, active_key = state.counter, state.key
-                    def valid(n=seq, k=state.key):
-                        return active() and state.play and state.counter == n and state.key == k and state.pending == k
-                    async def _job(k=state.key, v=valid):
-                        try:
-                            res = await asyncio.wait_for(engine.make_break(k, vise_log_path=vise_log), 22)
-                            if res is None or not v():
-                                return True
-                            return await play_with_ducking(pack_wav(*res), v)
-                        except Exception as e:
-                            logging.info('offline/music-only fallback (%s)', type(e).__name__)
+                        res = await asyncio.wait_for(engine.make_break(k, vise_log_path=vise_log), 22)
+                        if res is None or not v():
                             return True
-                    task = asyncio.create_task(_job())
-                await asyncio.sleep(0.10 if state.on else 0.45)
+                        return await play_with_ducking(pack_wav(*res), v)
+                    except Exception as e:
+                        logging.info('offline/music-only fallback (%s)', type(e).__name__)
+                        return True
+                task = asyncio.create_task(_job())
+
+            await asyncio.sleep(0.12 if state.on else 0.45)
     finally:
+        if log_fp:
+            try:
+                log_fp.close()
+            except Exception:
+                pass
         await engine.close_http()
         if proc:
             K.CloseHandle(proc)
