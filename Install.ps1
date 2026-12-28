@@ -225,7 +225,7 @@ Write-Host "  Режим голосов : $voiceMode ($hostAName и $hostBName)"
 Write-Host "  Станция       : $station" -ForegroundColor White
 Write-Host ''
 Write-Host 'Как запускать:' -ForegroundColor Yellow
-Write-Host '  1. Откройте Яндекс Музыку (или Spotify / браузер) и поставьте трек на паузу.' -ForegroundColor White
+Write-Host '  1. Откройте десктопную Яндекс Музыку, включите плейлист и поставьте на паузу.' -ForegroundColor White
 Write-Host '  2. Дважды кликните Start-Radio.cmd — запустится ИИ-радио.' -ForegroundColor White
 Write-Host '  3. Запустите GTA VI — в машине переключитесь на вашу станцию!' -ForegroundColor White
 Write-Host ''
