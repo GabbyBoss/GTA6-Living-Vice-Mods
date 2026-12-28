@@ -1,0 +1,587 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace RusskiyViceCitySetup
+{
+    internal static class Program
+    {
+        [STAThread]
+        static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            Application.Run(new SetupForm());
+        }
+    }
+
+    public sealed class SetupForm : Form
+    {
+        private readonly string _rootDir;
+        private readonly string _radioDir;
+
+        private readonly CheckedListBox _buildsList;
+        private readonly Label _scanStatus;
+        private readonly Button _btnBrowseBuild;
+
+        private readonly RadioButton _rbPreset;
+        private readonly RadioButton _rbCustom;
+        private readonly RadioButton _rbGemini;
+
+        private readonly Panel _customPanel;
+        private readonly TextBox _txtHostAName;
+        private readonly TextBox _txtHostBName;
+        private readonly TextBox _txtHostAFile;
+        private readonly TextBox _txtHostBFile;
+
+        private readonly TextBox _txtGeminiKey;
+        private readonly TextBox _txtFishKey;
+        private readonly Label _lblFishKey;
+        private readonly LinkLabel _lnkFishKey;
+        private readonly TextBox _txtStation;
+
+        private readonly Button _btnInstall;
+        private readonly ProgressBar _progress;
+        private readonly Label _lblStatus;
+
+        public SetupForm()
+        {
+            _rootDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+            _radioDir = Path.Combine(_rootDir, "radio");
+
+            Text = "Русский Вайс-Сити — Установщик ИИ-радио для GTA VI";
+            Size = new Size(650, 720);
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.FromArgb(20, 21, 34);
+            ForeColor = Color.FromArgb(240, 242, 250);
+            Font = new Font("Segoe UI", 9.5f);
+
+            // Header
+            var header = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 72,
+                BackColor = Color.FromArgb(28, 26, 48)
+            };
+            var lblTitle = new Label
+            {
+                Text = "РУССКИЙ ВАЙС-СИТИ • ИИ-РАДИО ДЛЯ GTA VI",
+                Font = new Font("Segoe UI", 13.5f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(0, 229, 255),
+                Location = new Point(20, 12),
+                AutoSize = true
+            };
+            var lblSub = new Label
+            {
+                Text = "Живые русские ведущие для Яндекс Музыки • Всё в комплекте (VODKA / Tequila / VISE)",
+                Font = new Font("Segoe UI", 9f),
+                ForeColor = Color.FromArgb(190, 195, 218),
+                Location = new Point(22, 42),
+                AutoSize = true
+            };
+            header.Controls.Add(lblTitle);
+            header.Controls.Add(lblSub);
+            Controls.Add(header);
+
+            int y = 86;
+
+            // Section 1: Game builds
+            var lblS1 = MakeSectionLabel("1. Папка с вашей сборкой GTA VI (VODKA / Vodka Continued / Tequila / VISE)", 20, y);
+            Controls.Add(lblS1);
+            y += 24;
+
+            _scanStatus = new Label
+            {
+                Text = "Ищу установленные сборки GTA VI...",
+                ForeColor = Color.FromArgb(150, 215, 255),
+                Location = new Point(20, y),
+                AutoSize = true
+            };
+            Controls.Add(_scanStatus);
+
+            _btnBrowseBuild = MakeSmallButton("Добавить папку...", 490, y - 4, 128);
+            _btnBrowseBuild.Click += (s, e) => BrowseBuildFolder();
+            Controls.Add(_btnBrowseBuild);
+            y += 26;
+
+            _buildsList = new CheckedListBox
+            {
+                Location = new Point(20, y),
+                Size = new Size(598, 92),
+                BackColor = Color.FromArgb(30, 32, 52),
+                ForeColor = Color.White,
+                BorderStyle = BorderStyle.FixedSingle,
+                CheckOnClick = true
+            };
+            Controls.Add(_buildsList);
+            y += 104;
+
+            // Section 2: Voices
+            Controls.Add(MakeSectionLabel("2. Голоса ведущих", 20, y));
+            y += 24;
+
+            _rbPreset = new RadioButton
+            {
+                Text = "Готовые живые голоса ведущих (Рекомендуется — нужны ключи Google + Fish Audio)",
+                Location = new Point(24, y),
+                Size = new Size(590, 22),
+                Checked = true,
+                ForeColor = Color.FromArgb(130, 255, 190)
+            };
+            y += 24;
+            _rbCustom = new RadioButton
+            {
+                Text = "Свои голоса (выберите записи .wav / .flac по 10–30 сек — Google + Fish Audio)",
+                Location = new Point(24, y),
+                Size = new Size(590, 22),
+                ForeColor = Color.FromArgb(170, 225, 255)
+            };
+            y += 24;
+            _rbGemini = new RadioButton
+            {
+                Text = "Стандартные русские голоса Google (Быстрый старт — нужен только 1 ключ Google)",
+                Location = new Point(24, y),
+                Size = new Size(590, 22),
+                ForeColor = Color.FromArgb(220, 222, 235)
+            };
+            Controls.Add(_rbPreset);
+            Controls.Add(_rbCustom);
+            Controls.Add(_rbGemini);
+            y += 28;
+
+            // Custom voices sub-panel
+            _customPanel = new Panel
+            {
+                Location = new Point(20, y),
+                Size = new Size(598, 68),
+                BackColor = Color.FromArgb(28, 30, 48),
+                Visible = false
+            };
+            _txtHostAName = MakeTextBox("Ведущая", 8, 8, 110);
+            _txtHostAFile = MakeTextBox("", 126, 8, 360);
+            var btnPickA = MakeSmallButton("Файл 1...", 494, 6, 94);
+            btnPickA.Click += (s, e) => PickAudio(_txtHostAFile);
+
+            _txtHostBName = MakeTextBox("Ведущий", 8, 38, 110);
+            _txtHostBFile = MakeTextBox("", 126, 38, 360);
+            var btnPickB = MakeSmallButton("Файл 2...", 494, 36, 94);
+            btnPickB.Click += (s, e) => PickAudio(_txtHostBFile);
+
+            _customPanel.Controls.AddRange(new Control[] { _txtHostAName, _txtHostAFile, btnPickA, _txtHostBName, _txtHostBFile, btnPickB });
+            Controls.Add(_customPanel);
+            y += 76;
+
+            // Section 3: API Keys & Station Name
+            Controls.Add(MakeSectionLabel("3. Бесплатные ключи и название станции (хранятся только у вас на ПК)", 20, y));
+            y += 26;
+
+            Controls.Add(new Label { Text = "Google Gemini API Key:", Location = new Point(20, y + 3), AutoSize = true });
+            _txtGeminiKey = MakeTextBox("", 185, y, 310);
+            var lnkGem = MakeLink("Получить ↗", 505, y + 3, "https://aistudio.google.com/apikey");
+            Controls.Add(_txtGeminiKey);
+            Controls.Add(lnkGem);
+            y += 34;
+
+            _lblFishKey = new Label { Text = "Fish Audio API Key:", Location = new Point(20, y + 3), AutoSize = true };
+            _txtFishKey = MakeTextBox("", 185, y, 310);
+            _lnkFishKey = MakeLink("Получить ↗", 505, y + 3, "https://fish.audio/app/api-keys/");
+            Controls.Add(_lblFishKey);
+            Controls.Add(_txtFishKey);
+            Controls.Add(_lnkFishKey);
+            y += 34;
+
+            Controls.Add(new Label { Text = "Название радиостанции:", Location = new Point(20, y + 3), AutoSize = true });
+            _txtStation = MakeTextBox("Русский Вайс-Сити", 185, y, 310);
+            Controls.Add(_txtStation);
+            y += 46;
+
+            // Install button + progress
+            _btnInstall = new Button
+            {
+                Text = "УСТАНОВИТЬ РАДИО",
+                Location = new Point(20, y),
+                Size = new Size(598, 46),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(255, 46, 136),
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI", 11.5f, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            _btnInstall.FlatAppearance.BorderSize = 0;
+            _btnInstall.Click += async (s, e) => await RunInstallAsync();
+            Controls.Add(_btnInstall);
+            y += 56;
+
+            _progress = new ProgressBar
+            {
+                Location = new Point(20, y),
+                Size = new Size(598, 16),
+                Style = ProgressBarStyle.Continuous
+            };
+            Controls.Add(_progress);
+            y += 24;
+
+            _lblStatus = new Label
+            {
+                Text = "Готово к установке. Встроенный Python и все библиотеки уже в комплекте!",
+                Location = new Point(20, y),
+                Size = new Size(598, 40),
+                ForeColor = Color.FromArgb(180, 190, 215)
+            };
+            Controls.Add(_lblStatus);
+
+            _rbPreset.CheckedChanged += (s, e) => RefreshVoiceUI();
+            _rbCustom.CheckedChanged += (s, e) => RefreshVoiceUI();
+            _rbGemini.CheckedChanged += (s, e) => RefreshVoiceUI();
+            RefreshVoiceUI();
+
+            Load += (s, e) => StartAutoScan();
+        }
+
+        private Label MakeSectionLabel(string text, int x, int y)
+        {
+            return new Label
+            {
+                Text = text,
+                Location = new Point(x, y),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 10f, FontStyle.Bold),
+                ForeColor = Color.FromArgb(0, 229, 255)
+            };
+        }
+
+        private TextBox MakeTextBox(string val, int x, int y, int w)
+        {
+            return new TextBox
+            {
+                Text = val,
+                Location = new Point(x, y),
+                Size = new Size(w, 24),
+                BackColor = Color.FromArgb(30, 32, 52),
+                ForeColor = Color.White,
+                BorderStyle = BorderStyle.FixedSingle
+            };
+        }
+
+        private Button MakeSmallButton(string text, int x, int y, int w)
+        {
+            var b = new Button
+            {
+                Text = text,
+                Location = new Point(x, y),
+                Size = new Size(w, 26),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(46, 50, 82),
+                ForeColor = Color.White,
+                Cursor = Cursors.Hand
+            };
+            b.FlatAppearance.BorderColor = Color.FromArgb(80, 90, 140);
+            return b;
+        }
+
+        private LinkLabel MakeLink(string text, int x, int y, string url)
+        {
+            var l = new LinkLabel
+            {
+                Text = text,
+                Location = new Point(x, y),
+                AutoSize = true,
+                LinkColor = Color.FromArgb(0, 229, 255),
+                ActiveLinkColor = Color.White
+            };
+            l.LinkClicked += (s, e) =>
+            {
+                try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+            };
+            return l;
+        }
+
+        private void RefreshVoiceUI()
+        {
+            _customPanel.Visible = _rbCustom.Checked;
+            bool needFish = !_rbGemini.Checked;
+            _lblFishKey.Enabled = needFish;
+            _txtFishKey.Enabled = needFish;
+            _lnkFishKey.Enabled = needFish;
+        }
+
+        private void PickAudio(TextBox target)
+        {
+            using (var dlg = new OpenFileDialog())
+            {
+                dlg.Filter = "Аудиофайлы (*.flac;*.wav)|*.flac;*.wav|Все файлы (*.*)|*.*";
+                dlg.Title = "Выберите запись голоса (10–30 секунд)";
+                if (dlg.ShowDialog(this) == DialogResult.OK)
+                    target.Text = dlg.FileName;
+            }
+        }
+
+        private void BrowseBuildFolder()
+        {
+            using (var dlg = new FolderBrowserDialog())
+            {
+                dlg.Description = "Выберите папку вашей сборки GTA VI (VODKA / Tequila / Americas) или папку scripts";
+                if (dlg.ShowDialog(this) == DialogResult.OK && Directory.Exists(dlg.SelectedPath))
+                {
+                    string p = ResolveScriptsDir(dlg.SelectedPath);
+                    AddBuildIfMissing(p, true);
+                    _scanStatus.Text = "Выбрано сборок: " + _buildsList.CheckedItems.Count;
+                }
+            }
+        }
+
+        private string ResolveScriptsDir(string folder)
+        {
+            if (string.Equals(Path.GetFileName(folder.TrimEnd('\\')), "scripts", StringComparison.OrdinalIgnoreCase))
+                return folder;
+            foreach (var sub in new[] { "scripts", @"app\scripts", @"Radio\scripts", @"VISE\scripts", @"plugins\scripts" })
+            {
+                string cand = Path.Combine(folder, sub);
+                if (Directory.Exists(cand)) return cand;
+            }
+            return Path.Combine(folder, "scripts");
+        }
+
+        private void AddBuildIfMissing(string path, bool check)
+        {
+            for (int i = 0; i < _buildsList.Items.Count; i++)
+            {
+                if (string.Equals(_buildsList.Items[i].ToString(), path, StringComparison.OrdinalIgnoreCase))
+                    return;
+            }
+            int idx = _buildsList.Items.Add(path);
+            _buildsList.SetItemChecked(idx, check);
+        }
+
+        private void StartAutoScan()
+        {
+            Task.Run(() =>
+            {
+                var found = ScanForScriptsDirs();
+                BeginInvoke((Action)(() =>
+                {
+                    foreach (var d in found) AddBuildIfMissing(d, true);
+                    if (found.Count > 0)
+                        _scanStatus.Text = "Автоматически найдено сборок: " + found.Count + " (отметьте нужные)";
+                    else
+                        _scanStatus.Text = "Сборки не найдены автоматически — нажмите «Добавить папку...»";
+                }));
+            });
+        }
+
+        private static List<string> ScanForScriptsDirs()
+        {
+            var result = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            Action<string> tryAdd = dir =>
+            {
+                if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return;
+                string full = Path.GetFullPath(dir).TrimEnd('\\');
+                if (seen.Add(full)) result.Add(full);
+            };
+
+            // Scan top-level game directories on all fixed drives
+            foreach (var drv in DriveInfo.GetDrives())
+            {
+                if (!drv.IsReady || drv.DriveType != DriveType.Fixed) continue;
+                var roots = new[] { drv.RootDirectory.FullName, Path.Combine(drv.RootDirectory.FullName, "Games"), Path.Combine(drv.RootDirectory.FullName, "Игры") };
+                foreach (var r in roots)
+                {
+                    if (!Directory.Exists(r)) continue;
+                    string[] subDirs;
+                    try { subDirs = Directory.GetDirectories(r); } catch { continue; }
+                    foreach (var gd in subDirs)
+                    {
+                        string name = Path.GetFileName(gd) ?? "";
+                        if (!Regex.IsMatch(name, "GTA|VODKA|Tequila|Americas|VISE|Vice", RegexOptions.IgnoreCase)) continue;
+                        WalkForScripts(gd, 0, 4, tryAdd);
+                    }
+                }
+            }
+            return result;
+        }
+
+        private static void WalkForScripts(string dir, int depth, int maxDepth, Action<string> onFound)
+        {
+            if (depth > maxDepth) return;
+            string[] subs;
+            try { subs = Directory.GetDirectories(dir); } catch { return; }
+            foreach (var s in subs)
+            {
+                string name = Path.GetFileName(s) ?? "";
+                if (name.Equals(".venv", StringComparison.OrdinalIgnoreCase) ||
+                    name.Equals("Lib", StringComparison.OrdinalIgnoreCase) ||
+                    name.Equals("site-packages", StringComparison.OrdinalIgnoreCase) ||
+                    name.IndexOf("backup", StringComparison.OrdinalIgnoreCase) >= 0)
+                    continue;
+
+                if (name.Equals("scripts", StringComparison.OrdinalIgnoreCase))
+                {
+                    string parent = Path.GetDirectoryName(s) ?? "";
+                    bool looksLikeVise =
+                        File.Exists(Path.Combine(parent, "vise.log")) ||
+                        Directory.Exists(Path.Combine(parent, "plugins")) ||
+                        File.Exists(Path.Combine(s, "vicefm.luau")) ||
+                        SafeHasFiles(s, "*.luau") ||
+                        SafeHasFiles(parent, "*vodka*.exe") ||
+                        SafeHasFiles(parent, "*tequila*.exe");
+                    if (looksLikeVise) onFound(s);
+                }
+                WalkForScripts(s, depth + 1, maxDepth, onFound);
+            }
+        }
+
+        private static bool SafeHasFiles(string dir, string pattern)
+        {
+            try { return Directory.GetFiles(dir, pattern).Length > 0; } catch { return false; }
+        }
+
+        private async Task RunInstallAsync()
+        {
+            string geminiKey = _txtGeminiKey.Text.Trim();
+            string fishKey = _txtFishKey.Text.Trim();
+            string station = string.IsNullOrWhiteSpace(_txtStation.Text) ? "Русский Вайс-Сити" : _txtStation.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(geminiKey))
+            {
+                MessageBox.Show(this, "Вставьте бесплатный Google Gemini API Key (нажмите «Получить ↗» рядом с полем).",
+                    "Нужен ключ Google", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            string voiceMode = _rbGemini.Checked ? "gemini_default" : (_rbCustom.Checked ? "custom" : "preset_anton_nastya");
+            string hostA = _rbCustom.Checked && !string.IsNullOrWhiteSpace(_txtHostAName.Text) ? _txtHostAName.Text.Trim() : "Настя";
+            string hostB = _rbCustom.Checked && !string.IsNullOrWhiteSpace(_txtHostBName.Text) ? _txtHostBName.Text.Trim() : "Антон";
+
+            var selectedDirs = new List<string>();
+            foreach (var item in _buildsList.CheckedItems) selectedDirs.Add(item.ToString());
+
+            _btnInstall.Enabled = false;
+            _progress.Value = 15;
+            _lblStatus.Text = "Копирую скрипты радио в выбранные сборки GTA VI...";
+
+            try
+            {
+                string viseLog = "";
+                await Task.Run(() =>
+                {
+                    // 1. Copy Luau scripts + config
+                    foreach (var sDir in selectedDirs)
+                    {
+                        Directory.CreateDirectory(sDir);
+                        var pairs = new[]
+                        {
+                            new[] { Path.Combine(_rootDir, @"scripts\vicefm.luau"), Path.Combine(sDir, "vicefm.luau") },
+                            new[] { Path.Combine(_rootDir, @"scripts\vi_radio_icon.luau"), Path.Combine(sDir, "vi_radio_icon.luau") },
+                            new[] { Path.Combine(_rootDir, @"config\gta6_mods_config.json"), Path.Combine(sDir, "gta6_mods_config.json") }
+                        };
+                        foreach (var pair in pairs)
+                        {
+                            if (!File.Exists(pair[0])) continue;
+                            if (File.Exists(pair[1])) File.Copy(pair[1], pair[1] + ".bak", true);
+                            File.Copy(pair[0], pair[1], true);
+                        }
+                        if (string.IsNullOrEmpty(viseLog))
+                        {
+                            string p1 = Path.GetDirectoryName(sDir) ?? "";
+                            string p2 = Path.GetDirectoryName(p1) ?? "";
+                            foreach (var cand in new[] { Path.Combine(p1, "vise.log"), Path.Combine(p2, "vise.log") })
+                            {
+                                if (File.Exists(cand)) { viseLog = cand; break; }
+                            }
+                        }
+                    }
+
+                    // 2. Copy custom voice files if chosen
+                    if (voiceMode == "custom")
+                    {
+                        string customDir = Path.Combine(_radioDir, @"voices\custom");
+                        Directory.CreateDirectory(customDir);
+                        if (File.Exists(_txtHostAFile.Text.Trim()))
+                        {
+                            string ext = Path.GetExtension(_txtHostAFile.Text.Trim()).ToLowerInvariant();
+                            File.Copy(_txtHostAFile.Text.Trim(), Path.Combine(customDir, "host_a_1" + ext), true);
+                        }
+                        if (File.Exists(_txtHostBFile.Text.Trim()))
+                        {
+                            string ext = Path.GetExtension(_txtHostBFile.Text.Trim()).ToLowerInvariant();
+                            File.Copy(_txtHostBFile.Text.Trim(), Path.Combine(customDir, "host_b_1" + ext), true);
+                        }
+                    }
+
+                    // 3. Write radio/.env (UTF-8 no BOM)
+                    Directory.CreateDirectory(_radioDir);
+                    string envText = string.Join("\r\n", new[]
+                    {
+                        "VOICE_MODE=" + voiceMode,
+                        "GEMINI_API_KEY=" + geminiKey,
+                        "FISH_API_KEY=" + (voiceMode == "gemini_default" ? "" : fishKey),
+                        "FISH_VOICE_HOST_A=",
+                        "FISH_VOICE_HOST_B=",
+                        "VISE_LOG_PATH=" + viseLog,
+                        "RADIO_LOG_PATH=",
+                        "STATION_NAME=" + station,
+                        "HOST_A_NAME=" + hostA,
+                        "HOST_B_NAME=" + hostB
+                    }) + "\r\n";
+                    File.WriteAllText(Path.Combine(_radioDir, ".env"), envText, new UTF8Encoding(false));
+
+                    // 4. Create Desktop shortcut via WScript.Shell
+                    try
+                    {
+                        string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                        string lnkPath = Path.Combine(desk, "Русский Вайс-Сити — Радио (GTA VI).lnk");
+                        Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+                        dynamic shell = Activator.CreateInstance(shellType);
+                        dynamic shortcut = shell.CreateShortcut(lnkPath);
+                        shortcut.TargetPath = Path.Combine(_rootDir, "Start-Radio.cmd");
+                        shortcut.WorkingDirectory = _rootDir;
+                        shortcut.Description = "Запуск ИИ-радио «Русский Вайс-Сити» для GTA VI";
+                        shortcut.Save();
+                    }
+                    catch { }
+                });
+
+                _progress.Value = 100;
+                _lblStatus.ForeColor = Color.FromArgb(120, 255, 175);
+                _lblStatus.Text = "Установка завершена! Ярлык создан на рабочем столе.";
+
+                var ans = MessageBox.Show(this,
+                    "Радио «" + station + "» успешно установлено!\n\n" +
+                    "1. Откройте Яндекс Музыку (включите плейлист и поставьте на паузу).\n" +
+                    "2. Запустите ярлык «Русский Вайс-Сити — Радио (GTA VI)» на рабочем столе.\n" +
+                    "3. Заходите в GTA VI!\n\n" +
+                    "Запустить радио прямо сейчас?",
+                    "Готово!", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+
+                if (ans == DialogResult.Yes)
+                {
+                    string starter = Path.Combine(_rootDir, "Start-Radio.cmd");
+                    if (File.Exists(starter))
+                        Process.Start(new ProcessStartInfo(starter) { WorkingDirectory = _rootDir, UseShellExecute = true });
+                }
+            }
+            catch (Exception ex)
+            {
+                _progress.Value = 0;
+                _lblStatus.ForeColor = Color.FromArgb(255, 120, 120);
+                _lblStatus.Text = "Ошибка: " + ex.Message;
+                MessageBox.Show(this, "Ошибка установки:\n" + ex.Message, "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _btnInstall.Enabled = true;
+            }
+        }
+    }
+}

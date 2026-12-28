@@ -2,8 +2,8 @@
 
 ![Русский Вайс-Сити — Яндекс Музыка](assets/cover.jpg)
 
-> ### ⬇️ [СКАЧАТЬ МОД (v1.2 — Всё в комплекте, 31 МБ)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.2.0/GTA6-Russkaya-Vice-City-v1.2-AllInOne.zip)
-> **Распаковал → нажал `Install.cmd` → поехал!** Всё уже внутри архива, дополнительно ничего устанавливать не нужно.
+> ### ⬇️ [СКАЧАТЬ МОД (v1.3 — GUI-установщик `.exe` • Всё в комплекте, 31 МБ)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.3.0/GTA6-Russkiy-Vice-City-v1.3-Setup.zip)
+> **Распаковал → запустил `RusskiyViceCity-Setup.exe` → поехал!** Всё уже внутри архива, дополнительно ничего устанавливать не нужно.
 
 ---
 
@@ -18,11 +18,11 @@
 
 ### Запуск за 3 простых шага (2 минуты)
 
-1. **Скачай и распакуй** [`GTA6-Russkaya-Vice-City-v1.2-AllInOne.zip`](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.2.0/GTA6-Russkaya-Vice-City-v1.2-AllInOne.zip) и дважды кликни **`Install.cmd`** — мастер сам найдёт твою игру, сделает бэкап и создаст ярлык на рабочем столе.
+1. **Скачай и распакуй** [`GTA6-Russkiy-Vice-City-v1.3-Setup.zip`](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.3.0/GTA6-Russkiy-Vice-City-v1.3-Setup.zip) и запусти **`RusskiyViceCity-Setup.exe`** — красивый установщик сам найдёт твою игру, сделает бэкап и создаст ярлык на рабочем столе *(исходный код установщика открыт в [`installer/SetupGUI.cs`](installer/SetupGUI.cs))*.
 2. **Выбери вариант голосов и вставь бесплатный ключ** *(берётся в 1 клик за 30 секунд)*:
    - **Быстрый старт (1 ключ):** [Google AI Studio](https://aistudio.google.com/apikey) → кнопка **Create API Key** — сразу заработают стандартные русские голоса.
    - **Максимум реализма (готовые живые голоса или свой голос):** к ключу Google добавь бесплатный ключ с [Fish Audio](https://fish.audio/app/api-keys/) → **Create API Key**.
-3. **Погнали в Вайс-Сити:** открой **Яндекс Музыку** (поставь трек на паузу) → запусти ярлык **«ViceFM AI Radio (GTA VI)»** с рабочего стола → садись в машину в GTA VI и включай свою волну!
+3. **Погнали в Вайс-Сити:** открой **Яндекс Музыку** (поставь трек на паузу) → запусти ярлык **«Русский Вайс-Сити — Радио (GTA VI)»** с рабочего стола → садись в машину в GTA VI и включай свою волну!
 
 ---
 
