@@ -1,29 +1,38 @@
-# Secrets & API Keys (NEVER COMMIT!)
+# Secrets & local environment
 .env
+*.env.local
 *.dpapi
 *api_keys*
 *secret*
 *token*
-inworld_voices.json
 
-# Personal voice recordings & cached audio
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Runtime caches, logs & state
+radio/fish_cache/
+radio/broadcast.json
+radio/*.tmp
+*.log
+*.bak
+
+# Audio: ignore custom user recordings & generated audio, keep bundled preset refs
 *.wav
-*.flac
 *.mp3
 *.ogg
 *.m4a
-fish_cache/
-radio/voices/*.flac
-radio/voices/*.wav
+radio/voices/custom/*.flac
+radio/voices/custom/*.wav
+radio/voices/custom/*.mp3
+!radio/voices/presets/anton_nastya/*.flac
+!radio/voices/presets/anton_nastya/*.txt
 
-# Runtime state, logs & backups
-broadcast.json
-*.log
-*.bak*
-*.tmp
-__pycache__/
-*.pyc
-.venv/
-venv/
+# OS / IDE
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/

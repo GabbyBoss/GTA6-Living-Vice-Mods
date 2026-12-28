@@ -28,7 +28,17 @@ from typing import List, Optional, Tuple
 import aiohttp
 import numpy as np
 import soundfile as sf
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    def load_dotenv(path=None):
+        p = Path(path) if path else Path('.env')
+        if p.exists():
+            for line in p.read_text(encoding='utf-8-sig', errors='ignore').splitlines():
+                line = line.strip()
+                if line and not line.startswith('#') and '=' in line:
+                    k, v = line.split('=', 1)
+                    os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 import gta_lore_db as lore
 import radio_fx
@@ -355,12 +365,24 @@ def _master_stereo(x_mono: np.ndarray, sr: int = TARGET_SR, target_rms: float = 
 
 
 def _load_local_voice_ref(speaker: str) -> list:
+    mode = os.getenv('VOICE_MODE', 'preset_anton_nastya').strip().lower()
+    if mode == 'custom':
+        search_dirs = [VOICES_DIR / 'custom', VOICES_DIR]
+    elif mode == 'preset_anton_nastya':
+        search_dirs = [VOICES_DIR / 'presets' / 'anton_nastya']
+    else:
+        return []
     refs = []
-    for ext in ('flac', 'wav'):
-        for p in sorted(VOICES_DIR.glob(f'{speaker}*.{ext}'))[:2]:
-            txt_p = p.with_suffix('.txt')
-            txt = txt_p.read_text(encoding='utf-8').strip() if txt_p.exists() else ''
-            refs.append({'audio': p.read_bytes(), 'text': txt})
+    for d in search_dirs:
+        if not d.exists():
+            continue
+        for ext in ('flac', 'wav'):
+            for p in sorted(d.glob(f'{speaker}*.{ext}'))[:2]:
+                txt_p = p.with_suffix('.txt')
+                txt = txt_p.read_text(encoding='utf-8').strip() if txt_p.exists() else ''
+                refs.append({'audio': p.read_bytes(), 'text': txt})
+        if refs:
+            break
     return refs
 
 
@@ -429,7 +451,8 @@ async def _synth_gemini(turns: List[Tuple[str, str]]) -> Tuple[np.ndarray, int]:
 
 
 async def synthesize(turns: List[Tuple[str, str]]) -> Tuple[np.ndarray, int]:
-    if os.getenv('FISH_API_KEY', '').strip():
+    mode = os.getenv('VOICE_MODE', 'preset_anton_nastya').strip().lower()
+    if mode != 'gemini_default' and os.getenv('FISH_API_KEY', '').strip():
         try:
             return await _synth_fish(turns)
         except Exception as e:

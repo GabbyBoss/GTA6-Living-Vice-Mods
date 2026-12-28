@@ -19,7 +19,17 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 import soundfile as sf
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    def load_dotenv(path=None):
+        p = Path(path) if path else Path('.env')
+        if p.exists():
+            for line in p.read_text(encoding='utf-8-sig', errors='ignore').splitlines():
+                line = line.strip()
+                if line and not line.startswith('#') and '=' in line:
+                    k, v = line.split('=', 1)
+                    os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 import vice_radio_engine as engine
 
