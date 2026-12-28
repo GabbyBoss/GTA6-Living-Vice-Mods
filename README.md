@@ -1,4 +1,6 @@
-# GTA VI — ViceFM Live AI Radio 🌴📻
+# GTA VI — Русская Вайс-Сити (ViceFM Live AI Radio) 🌴📻
+
+![Русская Вайс-Сити — Яндекс Музыка](assets/cover.jpg)
 
 **Превратите радио в GTA VI в настоящий живой русский FM-эфир!**
 
