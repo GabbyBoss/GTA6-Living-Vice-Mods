@@ -1,7 +1,7 @@
 ﻿# ==============================================================================
 # GTA VI Living Vice Mods — Единый интерактивный установщик
 # Устанавливает Luau-моды (DynamicWardrobe 3.0, FreeOrbitCam, ViceFM),
-# настраивает голоса ведущих (Антон и Настя / Свои голоса / Gemini 3.8),
+# настраивает голоса ведущих (Готовые голоса / Свои голоса / Gemini 3.8),
 # сохраняет API-ключи локально в radio\.env и разворачивает Python-окружение.
 # ==============================================================================
 $ErrorActionPreference = 'Stop'
@@ -68,7 +68,7 @@ Write-Host ''
 Write-Host '[ШАГ 2/3] Настройка ViceFM Live AI Radio и выбор голосов' -ForegroundColor Yellow
 Write-Host ''
 Write-Host 'Выберите голоса ведущих для вашей радиостанции:' -ForegroundColor White
-Write-Host '  [1] Готовые голоса Антона и Насти (Рекомендуется — встроенные эталоны + Fish Audio)' -ForegroundColor Green
+Write-Host '  [1] Готовые голоса ведущих (Рекомендуется — встроенные эталоны + Fish Audio)' -ForegroundColor Green
 Write-Host '  [2] Подключить СВОИ голоса (ваши аудиозаписи .flac/.wav или Fish Audio Voice ID)' -ForegroundColor Cyan
 Write-Host '  [3] Стандартные русские голоса Gemini 3.8 (нужен только 1 бесплатный ключ Gemini)' -ForegroundColor Gray
 Write-Host ''
@@ -133,7 +133,7 @@ switch ($choice) {
     default {
         $voiceMode = 'preset_anton_nastya'
         Write-Host ''
-        Write-Host 'Выбран режим: готовые голоса Антона и Насти (эталоны уже встроены в репозиторий!).' -ForegroundColor Green
+        Write-Host 'Выбран режим: готовые голоса ведущих (эталоны уже встроены в архив!).' -ForegroundColor Green
     }
 }
 
