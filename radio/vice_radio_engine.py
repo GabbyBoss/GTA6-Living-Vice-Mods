@@ -64,6 +64,7 @@ RADIO_CFG = _load_cfg()
 STATION_NAME = os.getenv('STATION_NAME') or RADIO_CFG.get('station_name', 'Русский Вайс-Сити')
 HOST_A_NAME = os.getenv('HOST_A_NAME', 'Настя')
 HOST_B_NAME = os.getenv('HOST_B_NAME', 'Антон')
+COHOST_ENABLED = os.getenv('COHOST_ENABLED', '1').strip().lower() not in ('0', 'false', 'no', 'off')
 
 GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/'
 GEMINI_INTERACTIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions'
@@ -273,9 +274,10 @@ def _decide_break(env: dict, force: bool = False) -> dict:
         pool.append(('news', 10))
     if now - float(recent.get('last_ad_ts', 0)) >= ad_cd and last_k != 'ad':
         pool.append(('ad', 8))
-    if os.getenv('GEMINI_API_KEY') and last_k != 'duo_quick':
+    cohost = os.getenv('COHOST_ENABLED', '1').strip().lower() not in ('0', 'false', 'no', 'off')
+    if cohost and os.getenv('GEMINI_API_KEY') and last_k != 'duo_quick':
         pool.append(('duo_quick', 12))
-    if os.getenv('GEMINI_API_KEY') and now - float(recent.get('last_long_ts', 0)) >= long_cd and last_k != 'long_dialogue':
+    if cohost and os.getenv('GEMINI_API_KEY') and now - float(recent.get('last_long_ts', 0)) >= long_cd and last_k != 'long_dialogue':
         pool.append(('long_dialogue', 3))
 
     r = random.uniform(0, sum(w for _, w in pool))
@@ -294,6 +296,8 @@ def _decide_break(env: dict, force: bool = False) -> dict:
 
 
 def _pick_host() -> str:
+    if os.getenv('COHOST_ENABLED', '1').strip().lower() in ('0', 'false', 'no', 'off'):
+        return 'host_a'
     cur = recent.get('shift_host', 'host_a')
     cnt = int(recent.get('shift_cnt', 0)) + 1
     if cnt >= random.randint(2, 4):

@@ -37,12 +37,14 @@ namespace RusskiyViceCitySetup
         private readonly RadioButton _rbPreset;
         private readonly RadioButton _rbCustom;
         private readonly RadioButton _rbGemini;
+        private readonly CheckBox _chkCohost;
 
         private readonly Panel _customPanel;
         private readonly TextBox _txtHostAName;
         private readonly TextBox _txtHostBName;
         private readonly TextBox _txtHostAFile;
         private readonly TextBox _txtHostBFile;
+        private readonly Button _btnPickB;
 
         private readonly TextBox _txtGeminiKey;
         private readonly TextBox _txtFishKey;
@@ -64,7 +66,7 @@ namespace RusskiyViceCitySetup
             _radioDir = Path.Combine(_rootDir, "radio");
 
             Text = "Русский Вайс-Сити — Установщик ИИ-радио для GTA VI";
-            Size = new Size(650, 755);
+            Size = new Size(650, 785);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -165,6 +167,18 @@ namespace RusskiyViceCitySetup
             Controls.Add(_rbGemini);
             y += 28;
 
+            _chkCohost = new CheckBox
+            {
+                Text = "Включить соведущую (2 ведущих в эфире — живые диалоги и смены)",
+                Location = new Point(24, y),
+                Size = new Size(590, 22),
+                Checked = true,
+                ForeColor = Color.FromArgb(255, 220, 140)
+            };
+            _chkCohost.CheckedChanged += (s, e) => RefreshVoiceUI();
+            Controls.Add(_chkCohost);
+            y += 28;
+
             // Custom voices sub-panel
             _customPanel = new Panel
             {
@@ -180,10 +194,10 @@ namespace RusskiyViceCitySetup
 
             _txtHostBName = MakeTextBox("Ведущий", 8, 38, 110);
             _txtHostBFile = MakeTextBox("", 126, 38, 360);
-            var btnPickB = MakeSmallButton("Файл 2...", 494, 36, 94);
-            btnPickB.Click += (s, e) => PickAudio(_txtHostBFile);
+            _btnPickB = MakeSmallButton("Файл 2...", 494, 36, 94);
+            _btnPickB.Click += (s, e) => PickAudio(_txtHostBFile);
 
-            _customPanel.Controls.AddRange(new Control[] { _txtHostAName, _txtHostAFile, btnPickA, _txtHostBName, _txtHostBFile, btnPickB });
+            _customPanel.Controls.AddRange(new Control[] { _txtHostAName, _txtHostAFile, btnPickA, _txtHostBName, _txtHostBFile, _btnPickB });
             Controls.Add(_customPanel);
             y += 76;
 
@@ -336,6 +350,10 @@ namespace RusskiyViceCitySetup
         private void RefreshVoiceUI()
         {
             _customPanel.Visible = _rbCustom.Checked;
+            bool cohost = _chkCohost.Checked;
+            _txtHostBName.Enabled = cohost;
+            _txtHostBFile.Enabled = cohost;
+            _btnPickB.Enabled = cohost;
             bool needFish = !_rbGemini.Checked;
             _lblFishKey.Enabled = needFish;
             _txtFishKey.Enabled = needFish;
@@ -488,6 +506,7 @@ namespace RusskiyViceCitySetup
             }
 
             string voiceMode = _rbGemini.Checked ? "gemini_default" : (_rbCustom.Checked ? "custom" : "preset_anton_nastya");
+            bool cohostEnabled = _chkCohost.Checked;
             string hostA = _rbCustom.Checked && !string.IsNullOrWhiteSpace(_txtHostAName.Text) ? _txtHostAName.Text.Trim() : "Настя";
             string hostB = _rbCustom.Checked && !string.IsNullOrWhiteSpace(_txtHostBName.Text) ? _txtHostBName.Text.Trim() : "Антон";
 
@@ -588,7 +607,7 @@ namespace RusskiyViceCitySetup
                             string ext = Path.GetExtension(_txtHostAFile.Text.Trim()).ToLowerInvariant();
                             File.Copy(_txtHostAFile.Text.Trim(), Path.Combine(customDir, "host_a_1" + ext), true);
                         }
-                        if (File.Exists(_txtHostBFile.Text.Trim()))
+                        if (cohostEnabled && File.Exists(_txtHostBFile.Text.Trim()))
                         {
                             string ext = Path.GetExtension(_txtHostBFile.Text.Trim()).ToLowerInvariant();
                             File.Copy(_txtHostBFile.Text.Trim(), Path.Combine(customDir, "host_b_1" + ext), true);
@@ -601,6 +620,7 @@ namespace RusskiyViceCitySetup
                     {
                         "MUSIC_SOURCE=" + musicSource,
                         "VOICE_MODE=" + voiceMode,
+                        "COHOST_ENABLED=" + (cohostEnabled ? "1" : "0"),
                         "GEMINI_API_KEY=" + geminiKey,
                         "FISH_API_KEY=" + (voiceMode == "gemini_default" ? "" : fishKey),
                         "FISH_VOICE_HOST_A=",
