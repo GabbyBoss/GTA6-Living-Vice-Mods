@@ -2,8 +2,8 @@
 
 ![Русский Вайс-Сити — Яндекс Музыка](assets/cover_ru_v2.jpg)
 
-> ### ⬇️ [СКАЧАТЬ МОД (v1.4 — GUI-установщик `.exe` • Яндекс Музыка, Spotify, VK, YouTube Music • 31 МБ)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.4.0/GTA6-Russkiy-Vice-City-v1.4-Setup.zip)
-> **Распаковал → запустил `RusskiyViceCity-Setup.exe` → поехал!** Всё уже внутри архива, дополнительно ничего устанавливать не нужно.
+> ### ⬇️ [СКАЧАТЬ УСТАНОВЩИК (`RusskiyViceCity-v1.4-Installer.exe` • 2 клика • Всё в комплекте, 31 МБ)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.4.0/RusskiyViceCity-v1.4-Installer.exe)
+> **Скачал → дважды кликнул `.exe` → поехал!** Никаких ZIP-архивов и ручной установки — всё уже внутри одного файла.
 
 ---
 
@@ -18,7 +18,7 @@
 
 ### Запуск за 3 простых шага (2 минуты)
 
-1. **Скачай и распакуй** [`GTA6-Russkiy-Vice-City-v1.4-Setup.zip`](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.4.0/GTA6-Russkiy-Vice-City-v1.4-Setup.zip) и запусти **`RusskiyViceCity-Setup.exe`** — красивый установщик сам найдёт твою игру, даст выбрать источник музыки, голоса и создаст ярлык на рабочем столе *(исходный код открыт в [`installer/SetupGUI.cs`](installer/SetupGUI.cs))*.
+1. **Скачай и запусти** [`RusskiyViceCity-v1.4-Installer.exe`](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.4.0/RusskiyViceCity-v1.4-Installer.exe) — один файл-установщик сам распакует всё нужное, найдёт твою игру, даст выбрать источник музыки, голоса и создаст ярлык на рабочем столе *(исходный код установщика открыт в [`installer/SetupGUI.cs`](installer/SetupGUI.cs))*.
 2. **Выбери вариант голосов и вставь бесплатный ключ** *(кнопки «Получить ↗» прямо в окне установщика, берётся за 30 секунд)*:
    - **Быстрый старт (1 ключ):** [Google AI Studio](https://aistudio.google.com/apikey) → кнопка **Create API Key** — сразу заработают стандартные русские голоса.
    - **Максимум реализма (готовые живые голоса или свой голос):** к ключу Google добавь бесплатный ключ с [Fish Audio](https://fish.audio/app/api-keys/) → **Create API Key**.

@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -26,6 +28,7 @@ namespace RusskiyViceCitySetup
     {
         private readonly string _rootDir;
         private readonly string _radioDir;
+        private readonly bool _isStandalone;
 
         private readonly CheckedListBox _buildsList;
         private readonly Label _scanStatus;
@@ -54,7 +57,10 @@ namespace RusskiyViceCitySetup
 
         public SetupForm()
         {
-            _rootDir = AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
+            _isStandalone = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip") != null;
+            _rootDir = _isStandalone
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RusskiyViceCityRadio")
+                : AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
             _radioDir = Path.Combine(_rootDir, "radio");
 
             Text = "Русский Вайс-Сити — Установщик ИИ-радио для GTA VI";
@@ -493,14 +499,58 @@ namespace RusskiyViceCitySetup
             foreach (var item in _buildsList.CheckedItems) selectedDirs.Add(item.ToString());
 
             _btnInstall.Enabled = false;
-            _progress.Value = 15;
-            _lblStatus.Text = "Копирую скрипты радио в выбранные сборки GTA VI...";
+            _progress.Value = 10;
+            _lblStatus.Text = _isStandalone ? "Распаковываю встроенный комплект (Python + радио + голоса)..." : "Копирую скрипты радио в выбранные сборки GTA VI...";
 
             try
             {
                 string viseLog = "";
                 await Task.Run(() =>
                 {
+                    // 0. If standalone single-EXE installer, extract embedded payload.zip into _rootDir
+                    if (_isStandalone)
+                    {
+                        using (var resStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"))
+                        {
+                            if (resStream == null) throw new InvalidOperationException("Встроенный архив не найден.");
+                            string tmpZip = Path.Combine(Path.GetTempPath(), "rvc_payload_" + Guid.NewGuid().ToString("N") + ".zip");
+                            try
+                            {
+                                using (var fs = File.Create(tmpZip)) resStream.CopyTo(fs);
+                                Directory.CreateDirectory(_rootDir);
+                                using (var archive = ZipFile.OpenRead(tmpZip))
+                                {
+                                    foreach (var entry in archive.Entries)
+                                    {
+                                        string rel = entry.FullName.Replace('/', '\\');
+                                        int slash = rel.IndexOf('\\');
+                                        if (slash >= 0) rel = rel.Substring(slash + 1);
+                                        if (string.IsNullOrEmpty(rel)) continue;
+                                        string dest = Path.Combine(_rootDir, rel);
+                                        if (entry.FullName.EndsWith("/"))
+                                        {
+                                            Directory.CreateDirectory(dest);
+                                        }
+                                        else
+                                        {
+                                            Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                                            entry.ExtractToFile(dest, true);
+                                        }
+                                    }
+                                }
+                            }
+                            finally
+                            {
+                                try { if (File.Exists(tmpZip)) File.Delete(tmpZip); } catch { }
+                            }
+                        }
+                        BeginInvoke((Action)(() =>
+                        {
+                            _progress.Value = 55;
+                            _lblStatus.Text = "Устанавливаю скрипты радио в выбранные сборки GTA VI...";
+                        }));
+                    }
+
                     // 1. Copy Luau scripts + config
                     foreach (var sDir in selectedDirs)
                     {
