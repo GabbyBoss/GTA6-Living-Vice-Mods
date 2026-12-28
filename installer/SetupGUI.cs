@@ -5,6 +5,7 @@ using System.Drawing;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Net;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -647,11 +648,19 @@ namespace RusskiyViceCitySetup
                         shortcut.Save();
                     }
                     catch { }
+
+                    // 5. Full dependency & installation self-check (auto-installs missing VC++ / Python / libraries)
+                    BeginInvoke((Action)(() =>
+                    {
+                        _progress.Value = 75;
+                        _lblStatus.Text = "Проверяю все компоненты (VC++, Python, библиотеки, скрипты)...";
+                    }));
+                    VerifyAndAutoInstallDependencies(selectedDirs, voiceMode);
                 });
 
                 _progress.Value = 100;
                 _lblStatus.ForeColor = Color.FromArgb(120, 255, 175);
-                _lblStatus.Text = "Установка завершена! Ярлык создан на рабочем столе.";
+                _lblStatus.Text = "Проверка пройдена! Все компоненты установлены, ярлык создан на рабочем столе.";
 
                 var ans = MessageBox.Show(this,
                     "Радио «" + station + "» успешно установлено!\n\n" +
@@ -679,6 +688,134 @@ namespace RusskiyViceCitySetup
             {
                 _btnInstall.Enabled = true;
             }
+        }
+
+        private void VerifyAndAutoInstallDependencies(List<string> selectedDirs, string voiceMode)
+        {
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+
+            // A) Check Visual C++ 2015-2022 x64 Runtime (required by numpy & soundfile on fresh Windows)
+            string sys32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
+            if (!File.Exists(Path.Combine(sys32, "vcruntime140.dll")) || !File.Exists(Path.Combine(sys32, "vcruntime140_1.dll")))
+            {
+                BeginInvoke((Action)(() => _lblStatus.Text = "Устанавливаю Microsoft Visual C++ x64 Runtime..."));
+                string vcSetup = Path.Combine(Path.GetTempPath(), "vc_redist.x64.exe");
+                try
+                {
+                    using (var wc = new WebClient())
+                        wc.DownloadFile("https://aka.ms/vs/17/release/vc_redist.x64.exe", vcSetup);
+                    RunHidden(vcSetup, "/install /quiet /norestart", 120000);
+                }
+                catch { }
+                finally { try { if (File.Exists(vcSetup)) File.Delete(vcSetup); } catch { } }
+            }
+
+            // B) Check Python runtime & test importing all required packages
+            string pyExe = Path.Combine(_radioDir, @"runtime\python.exe");
+            string venvPy = Path.Combine(_radioDir, @".venv\Scripts\python.exe");
+            string testCmd = "-c \"import numpy, aiohttp, soundfile, pycaw, dotenv; import winrt.windows.media.control; import vice_radio_engine, radio_companion\"";
+
+            bool ok = (File.Exists(pyExe) && RunHidden(pyExe, testCmd, 30000, _radioDir) == 0) ||
+                      (File.Exists(venvPy) && RunHidden(venvPy, testCmd, 30000, _radioDir) == 0);
+
+            if (!ok)
+            {
+                BeginInvoke((Action)(() => _lblStatus.Text = "Доустанавливаю недостающий Python и библиотеки..."));
+                string sysPy = FindOrInstallSystemPython();
+                if (!string.IsNullOrEmpty(sysPy))
+                {
+                    string venvDir = Path.Combine(_radioDir, ".venv");
+                    if (!Directory.Exists(venvDir))
+                        RunHidden(sysPy, "-m venv \"" + venvDir + "\"", 90000);
+                    string pipExe = Path.Combine(venvDir, @"Scripts\pip.exe");
+                    string reqFile = Path.Combine(_radioDir, "requirements.txt");
+                    if (File.Exists(pipExe) && File.Exists(reqFile))
+                        RunHidden(pipExe, "install -r \"" + reqFile + "\" -q", 180000);
+                    ok = File.Exists(venvPy) && RunHidden(venvPy, testCmd, 30000, _radioDir) == 0;
+                }
+            }
+
+            if (!ok)
+                throw new InvalidOperationException("Не удалось проверить Python-компоненты. Проверьте подключение к интернету и антивирус.");
+
+            // C) Verify installed Luau scripts in selected game folders
+            foreach (var sDir in selectedDirs)
+            {
+                foreach (var fn in new[] { "vicefm.luau", "vi_radio_icon.luau", "gta6_mods_config.json" })
+                {
+                    string target = Path.Combine(sDir, fn);
+                    if (!File.Exists(target))
+                        throw new InvalidOperationException("Не найден установленный файл: " + target);
+                }
+            }
+
+            // D) Verify .env and preset voice refs if preset mode chosen
+            if (!File.Exists(Path.Combine(_radioDir, ".env")))
+                throw new InvalidOperationException("Файл конфигурации radio\\.env не создан.");
+            if (voiceMode == "preset_anton_nastya")
+            {
+                string presetDir = Path.Combine(_radioDir, @"voices\presets\anton_nastya");
+                if (!Directory.Exists(presetDir) || Directory.GetFiles(presetDir, "*.flac").Length < 2)
+                    throw new InvalidOperationException("Встроенные эталоны голосов не найдены в radio\\voices\\presets\\anton_nastya.");
+            }
+        }
+
+        private string FindOrInstallSystemPython()
+        {
+            string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            var candidates = new[]
+            {
+                Path.Combine(localApp, @"Programs\Python\Python312\python.exe"),
+                Path.Combine(localApp, @"Programs\Python\Python311\python.exe"),
+                Path.Combine(localApp, @"Programs\Python\Python310\python.exe"),
+                @"C:\Python312\python.exe",
+                @"C:\Python311\python.exe",
+                @"C:\Python310\python.exe"
+            };
+            foreach (var c in candidates)
+                if (File.Exists(c)) return c;
+
+            // Try winget first, then official python.org silent installer
+            RunHidden("winget", "install -e --id Python.Python.3.11 --silent --accept-package-agreements --accept-source-agreements", 180000);
+            foreach (var c in candidates)
+                if (File.Exists(c)) return c;
+
+            string pySetup = Path.Combine(Path.GetTempPath(), "python-3.11.9-amd64.exe");
+            try
+            {
+                using (var wc = new WebClient())
+                    wc.DownloadFile("https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe", pySetup);
+                RunHidden(pySetup, "/quiet InstallAllUsers=0 PrependPath=1 Include_test=0 Include_doc=0", 180000);
+            }
+            catch { }
+            finally { try { if (File.Exists(pySetup)) File.Delete(pySetup); } catch { } }
+
+            foreach (var c in candidates)
+                if (File.Exists(c)) return c;
+            return null;
+        }
+
+        private static int RunHidden(string fileName, string args, int timeoutMs, string workDir = null)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = fileName,
+                    Arguments = args,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                if (!string.IsNullOrEmpty(workDir)) psi.WorkingDirectory = workDir;
+                using (var p = Process.Start(psi))
+                {
+                    if (p == null) return -1;
+                    if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch { } return -2; }
+                    return p.ExitCode;
+                }
+            }
+            catch { return -1; }
         }
     }
 }
