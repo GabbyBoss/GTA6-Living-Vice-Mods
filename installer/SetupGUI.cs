@@ -578,24 +578,41 @@ namespace RusskiyViceCitySetup
                         }));
                     }
 
-                    // 1. Auto-check & install VISE 0.9.5 core (MIT) if missing in game folder, then copy Luau scripts
+                    // 1. Auto-check & install VISE 0.9.5 core + radio ASI plugins if missing in game folder, then copy Luau scripts
                     string viseBundleDir = Path.Combine(_rootDir, "vise_bundle");
+                    string radioPluginsDir = Path.Combine(_rootDir, "radio_plugins");
                     foreach (var sDir in selectedDirs)
                     {
                         Directory.CreateDirectory(sDir);
                         string gameDir = Path.GetDirectoryName(sDir.TrimEnd('\\')) ?? "";
 
-                        // Check if VISE is installed in gameDir (vise_core.dll + xinput1_4.dll + plugins\vise-luau.asi)
-                        if (!string.IsNullOrEmpty(gameDir) && Directory.Exists(gameDir) && Directory.Exists(viseBundleDir))
+                        if (!string.IsNullOrEmpty(gameDir) && Directory.Exists(gameDir))
                         {
-                            bool hasVise =
-                                File.Exists(Path.Combine(gameDir, "vise_core.dll")) &&
-                                File.Exists(Path.Combine(gameDir, "xinput1_4.dll")) &&
-                                File.Exists(Path.Combine(gameDir, @"plugins\vise-luau.asi"));
-                            if (!hasVise)
+                            // A) Install VISE 0.9.5 core if missing
+                            if (Directory.Exists(viseBundleDir))
                             {
-                                BeginInvoke((Action)(() => _lblStatus.Text = "VISE не найден — устанавливаю VISE 0.9.5 (MIT) в " + gameDir + "..."));
-                                CopyDirectoryMerge(viseBundleDir, gameDir, overwriteExistingIni: false);
+                                bool hasVise =
+                                    File.Exists(Path.Combine(gameDir, "vise_core.dll")) &&
+                                    File.Exists(Path.Combine(gameDir, "xinput1_4.dll")) &&
+                                    File.Exists(Path.Combine(gameDir, @"plugins\vise-luau.asi"));
+                                if (!hasVise)
+                                {
+                                    BeginInvoke((Action)(() => _lblStatus.Text = "VISE не найден — устанавливаю VISE 0.9.5 в " + gameDir + "..."));
+                                    CopyDirectoryMerge(viseBundleDir, gameDir, overwriteExistingConfig: false);
+                                }
+                            }
+
+                            // B) Install in-game radio ASI plugins if missing (zero-to-ready setup!)
+                            if (Directory.Exists(radioPluginsDir))
+                            {
+                                string pluginsDst = Path.Combine(gameDir, "plugins");
+                                Directory.CreateDirectory(pluginsDst);
+                                bool hasRadioPlugin = File.Exists(Path.Combine(pluginsDst, "yandex_radio.asi"));
+                                if (!hasRadioPlugin)
+                                {
+                                    BeginInvoke((Action)(() => _lblStatus.Text = "Устанавливаю плагины радиостанции (ASI) в " + pluginsDst + "..."));
+                                }
+                                CopyDirectoryMerge(radioPluginsDir, pluginsDst, overwriteExistingConfig: false);
                             }
                         }
 
@@ -603,6 +620,7 @@ namespace RusskiyViceCitySetup
                         {
                             new[] { Path.Combine(_rootDir, @"scripts\vicefm.luau"), Path.Combine(sDir, "vicefm.luau") },
                             new[] { Path.Combine(_rootDir, @"scripts\vi_radio_icon.luau"), Path.Combine(sDir, "vi_radio_icon.luau") },
+                            new[] { Path.Combine(_rootDir, @"scripts\vi_radio_sunset.png"), Path.Combine(sDir, "vi_radio_sunset.png") },
                             new[] { Path.Combine(_rootDir, @"config\gta6_mods_config.json"), Path.Combine(sDir, "gta6_mods_config.json") }
                         };
                         foreach (var pair in pairs)
@@ -762,7 +780,7 @@ namespace RusskiyViceCitySetup
             if (!ok)
                 throw new InvalidOperationException("Не удалось проверить Python-компоненты. Проверьте подключение к интернету и антивирус.");
 
-            // C) Verify VISE core + installed Luau scripts in selected game folders
+            // C) Verify VISE core + radio ASI plugins + installed Luau scripts in selected game folders
             foreach (var sDir in selectedDirs)
             {
                 string gameDir = Path.GetDirectoryName(sDir.TrimEnd('\\')) ?? "";
@@ -773,8 +791,12 @@ namespace RusskiyViceCitySetup
                     {
                         throw new InvalidOperationException("VISE не установлен в папке игры: " + gameDir);
                     }
+                    if (!File.Exists(Path.Combine(gameDir, @"plugins\yandex_radio.asi")))
+                    {
+                        throw new InvalidOperationException("Плагин радиостанции (yandex_radio.asi) не установлен в: " + Path.Combine(gameDir, "plugins"));
+                    }
                 }
-                foreach (var fn in new[] { "vicefm.luau", "vi_radio_icon.luau", "gta6_mods_config.json" })
+                foreach (var fn in new[] { "vicefm.luau", "vi_radio_icon.luau", "vi_radio_sunset.png", "gta6_mods_config.json" })
                 {
                     string target = Path.Combine(sDir, fn);
                     if (!File.Exists(target))
@@ -828,21 +850,23 @@ namespace RusskiyViceCitySetup
             return null;
         }
 
-        private static void CopyDirectoryMerge(string srcDir, string dstDir, bool overwriteExistingIni)
+        private static void CopyDirectoryMerge(string srcDir, string dstDir, bool overwriteExistingConfig)
         {
             Directory.CreateDirectory(dstDir);
             foreach (var file in Directory.GetFiles(srcDir))
             {
                 string name = Path.GetFileName(file);
                 string dst = Path.Combine(dstDir, name);
-                if (!overwriteExistingIni && name.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) && File.Exists(dst))
+                bool isConfig = name.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) ||
+                                name.EndsWith(".toml", StringComparison.OrdinalIgnoreCase);
+                if (!overwriteExistingConfig && isConfig && File.Exists(dst))
                     continue;
                 File.Copy(file, dst, true);
             }
             foreach (var sub in Directory.GetDirectories(srcDir))
             {
                 string name = Path.GetFileName(sub);
-                CopyDirectoryMerge(sub, Path.Combine(dstDir, name), overwriteExistingIni);
+                CopyDirectoryMerge(sub, Path.Combine(dstDir, name), overwriteExistingConfig);
             }
         }
 
