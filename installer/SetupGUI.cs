@@ -432,7 +432,9 @@ namespace RusskiyViceCitySetup
 
             Action<string> tryAdd = dir =>
             {
-                if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir)) return;
+                if (string.IsNullOrWhiteSpace(dir)) return;
+                string parent = Path.GetDirectoryName(dir.TrimEnd('\\')) ?? "";
+                if (!Directory.Exists(dir) && !Directory.Exists(parent)) return;
                 string full = Path.GetFullPath(dir).TrimEnd('\\');
                 if (seen.Add(full)) result.Add(full);
             };
@@ -461,6 +463,11 @@ namespace RusskiyViceCitySetup
         private static void WalkForScripts(string dir, int depth, int maxDepth, Action<string> onFound)
         {
             if (depth > maxDepth) return;
+            // Also detect fresh VODKA / Vodka Continued / Tequila / Americas builds that don't have VISE or scripts/ yet!
+            if (SafeHasFiles(dir, "vodka*.exe") || SafeHasFiles(dir, "tequila*.exe") || SafeHasFiles(dir, "americas*.exe"))
+            {
+                onFound(Path.Combine(dir, "scripts"));
+            }
             string[] subs;
             try { subs = Directory.GetDirectories(dir); } catch { return; }
             foreach (var s in subs)
@@ -571,10 +578,27 @@ namespace RusskiyViceCitySetup
                         }));
                     }
 
-                    // 1. Copy Luau scripts + config
+                    // 1. Auto-check & install VISE 0.9.5 core (MIT) if missing in game folder, then copy Luau scripts
+                    string viseBundleDir = Path.Combine(_rootDir, "vise_bundle");
                     foreach (var sDir in selectedDirs)
                     {
                         Directory.CreateDirectory(sDir);
+                        string gameDir = Path.GetDirectoryName(sDir.TrimEnd('\\')) ?? "";
+
+                        // Check if VISE is installed in gameDir (vise_core.dll + xinput1_4.dll + plugins\vise-luau.asi)
+                        if (!string.IsNullOrEmpty(gameDir) && Directory.Exists(gameDir) && Directory.Exists(viseBundleDir))
+                        {
+                            bool hasVise =
+                                File.Exists(Path.Combine(gameDir, "vise_core.dll")) &&
+                                File.Exists(Path.Combine(gameDir, "xinput1_4.dll")) &&
+                                File.Exists(Path.Combine(gameDir, @"plugins\vise-luau.asi"));
+                            if (!hasVise)
+                            {
+                                BeginInvoke((Action)(() => _lblStatus.Text = "VISE не найден — устанавливаю VISE 0.9.5 (MIT) в " + gameDir + "..."));
+                                CopyDirectoryMerge(viseBundleDir, gameDir, overwriteExistingIni: false);
+                            }
+                        }
+
                         var pairs = new[]
                         {
                             new[] { Path.Combine(_rootDir, @"scripts\vicefm.luau"), Path.Combine(sDir, "vicefm.luau") },
@@ -738,9 +762,18 @@ namespace RusskiyViceCitySetup
             if (!ok)
                 throw new InvalidOperationException("Не удалось проверить Python-компоненты. Проверьте подключение к интернету и антивирус.");
 
-            // C) Verify installed Luau scripts in selected game folders
+            // C) Verify VISE core + installed Luau scripts in selected game folders
             foreach (var sDir in selectedDirs)
             {
+                string gameDir = Path.GetDirectoryName(sDir.TrimEnd('\\')) ?? "";
+                if (!string.IsNullOrEmpty(gameDir) && Directory.Exists(gameDir))
+                {
+                    if (!File.Exists(Path.Combine(gameDir, "vise_core.dll")) ||
+                        !File.Exists(Path.Combine(gameDir, @"plugins\vise-luau.asi")))
+                    {
+                        throw new InvalidOperationException("VISE не установлен в папке игры: " + gameDir);
+                    }
+                }
                 foreach (var fn in new[] { "vicefm.luau", "vi_radio_icon.luau", "gta6_mods_config.json" })
                 {
                     string target = Path.Combine(sDir, fn);
@@ -793,6 +826,24 @@ namespace RusskiyViceCitySetup
             foreach (var c in candidates)
                 if (File.Exists(c)) return c;
             return null;
+        }
+
+        private static void CopyDirectoryMerge(string srcDir, string dstDir, bool overwriteExistingIni)
+        {
+            Directory.CreateDirectory(dstDir);
+            foreach (var file in Directory.GetFiles(srcDir))
+            {
+                string name = Path.GetFileName(file);
+                string dst = Path.Combine(dstDir, name);
+                if (!overwriteExistingIni && name.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) && File.Exists(dst))
+                    continue;
+                File.Copy(file, dst, true);
+            }
+            foreach (var sub in Directory.GetDirectories(srcDir))
+            {
+                string name = Path.GetFileName(sub);
+                CopyDirectoryMerge(sub, Path.Combine(dstDir, name), overwriteExistingIni);
+            }
         }
 
         private static int RunHidden(string fileName, string args, int timeoutMs, string workDir = null)
