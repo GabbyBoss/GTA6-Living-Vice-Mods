@@ -1,0 +1,29 @@
+# Secrets & API Keys (NEVER COMMIT!)
+.env
+*.dpapi
+*api_keys*
+*secret*
+*token*
+inworld_voices.json
+
+# Personal voice recordings & cached audio
+*.wav
+*.flac
+*.mp3
+*.ogg
+*.m4a
+fish_cache/
+radio/voices/*.flac
+radio/voices/*.wav
+
+# Runtime state, logs & backups
+broadcast.json
+*.log
+*.bak*
+*.tmp
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+Thumbs.db
