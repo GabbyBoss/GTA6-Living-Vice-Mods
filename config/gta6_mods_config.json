@@ -1,69 +1,15 @@
 {
-  "version": "2.0",
-  "wardrobe": {
-    "enabled": true,
-    "one_daily_outfit": true,
-    "allow_activity_changes": true,
-    "allow_partner_dress": true,
-    "respect_manual_choice": true,
-    "switch_far_dist_m": 120.0,
-    "partner_min_dist_m": 8.0,
-    "home_return_lounge_enabled": true,
-    "weather_shift_threshold_rain": 0.45,
-    "history_size": 5,
-    "favorites_per_character": 5,
-    "hotkeys": {
-      "reroll_vk": 103,
-      "toggle_vk": 104,
-      "note": "NumPad7 (0x67) = manual stylish reroll, NumPad8 (0x68) = toggle auto-wardrobe. F8/F9/F10 are never used."
-    }
-  },
-  "weather": {
-    "enabled": true,
-    "climate": "leonida_subtropical",
-    "story_priority": true,
-    "transition_speed": 1.0,
-    "storm_frequency_scale": 0.85,
-    "puddle_dry_minutes": 48,
-    "hotkeys": {
-      "status_vk": 105,
-      "note": "NumPad9 (0x69) = log current Leonida weather & forecast. F8/F9/F10 are never used."
-    }
-  },
+  "version": "1.0.0",
   "radio": {
     "enabled": true,
     "station_name": "Русский Вайс-Сити",
-    "air_balance": {
-      "music_target_ratio": 0.85,
-      "short_dj_ratio": 0.07,
-      "jingle_ratio": 0.03,
-      "news_weather_ratio": 0.02,
-      "ads_ratio": 0.02,
-      "long_dialogue_ratio": 0.01
-    },
+    "duck_depth": 0.34,
     "pacing": {
       "min_tracks_between_breaks": 2,
       "max_tracks_between_breaks": 5,
-      "long_dialogue_min_interval_min": 30.0,
-      "long_dialogue_max_interval_min": 45.0,
-      "news_min_interval_min": 14.0,
-      "weather_min_interval_min": 12.0,
-      "ad_min_interval_min": 18.0
-    },
-    "host_weights": {
-      "solo": 0.75,
-      "duo_quick": 0.15,
-      "news_weather": 0.07,
-      "long_dialogue": 0.03
-    },
-    "audio": {
-      "duck_depth": 0.34,
-      "target_rms": 0.074,
-      "max_cache_files": 240,
-      "max_log_mb": 4
-    },
-    "strict_gta_lore": true,
-    "continuous_timeline": true,
-    "offline_music_only_if_no_cache": true
+      "long_dialogue_min_interval_min": 30,
+      "news_min_interval_min": 14,
+      "ad_min_interval_min": 18
+    }
   }
 }

@@ -1,6 +1,7 @@
 ﻿# ==============================================================================
-# GTA VI Living Vice Mods — Единый интерактивный установщик
-# Устанавливает Luau-моды (DynamicWardrobe 3.0, FreeOrbitCam, ViceFM),
+# GTA VI — ViceFM Live AI Radio — Единый интерактивный установщик
+# Устанавливает скрипты радио (vicefm.luau + vi_radio_icon.luau) на любые версии
+# декомпиляторов/рекомпиляторов (VODKA, Vodka Continued, Tequila, Americas, VISE),
 # настраивает голоса ведущих (Готовые голоса / Свои голоса / Gemini 3.8),
 # сохраняет API-ключи локально в radio\.env и разворачивает Python-окружение.
 # ==============================================================================
@@ -13,14 +14,14 @@ $envFile  = Join-Path $radioDir '.env'
 
 Clear-Host
 Write-Host '====================================================================' -ForegroundColor Cyan
-Write-Host '   GTA VI Living Vice Mods — Единый установщик модов и ИИ-радио     ' -ForegroundColor Cyan
+Write-Host '   GTA VI — ViceFM Live AI Radio (Единый установщик ИИ-радио)       ' -ForegroundColor Cyan
 Write-Host '====================================================================' -ForegroundColor Cyan
 Write-Host ''
 
 # ------------------------------------------------------------------------------
 # ШАГ 1: Установка Luau-модов в игру (VODKA / Vodka Continued / Tequila / VISE)
 # ------------------------------------------------------------------------------
-Write-Host '[ШАГ 1/3] Установка Luau-скриптов в игру (все сборки с VISE)' -ForegroundColor Yellow
+Write-Host '[ШАГ 1/3] Установка скриптов радио в игру (все версии с VISE)' -ForegroundColor Yellow
 Write-Host 'Поддерживаются: VODKA (все версии), Vodka Continued, Tequila, Americas и любые сборки с VISE.' -ForegroundColor Gray
 Write-Host 'Укажите папку игры/лаунчера ИЛИ сразу папку scripts (Enter — пропустить и настроить только радио):' -ForegroundColor DarkGray
 $inputDir = (Read-Host 'Путь к папке лаунчера или scripts').Trim('"').Trim()
@@ -59,8 +60,6 @@ if (-not [string]::IsNullOrWhiteSpace($inputDir)) {
         }
     }
     $modFiles = @(
-        @("$root\scripts\DynamicWardrobe.luau", "$scriptsDir\DynamicWardrobe.luau"),
-        @("$root\scripts\FreeOrbitCam.luau",    "$scriptsDir\FreeOrbitCam.luau"),
         @("$root\scripts\vicefm.luau",          "$scriptsDir\vicefm.luau"),
         @("$root\scripts\vi_radio_icon.luau",   "$scriptsDir\vi_radio_icon.luau"),
         @("$root\config\gta6_mods_config.json", "$scriptsDir\gta6_mods_config.json")
