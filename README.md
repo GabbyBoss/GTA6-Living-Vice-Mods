@@ -37,11 +37,10 @@
 - **Ключ Google** *(нужен всегда)*: откройте https://aistudio.google.com/apikey → войдите в свой Google-аккаунт → нажмите **Create API Key** → скопируйте ключ.
 - **Ключ Fish Audio** *(только если выбрали готовые или свои голоса)*: откройте https://fish.audio/ → зайдите в https://fish.audio/app/api-keys/ → нажмите **Create API Key** → скопируйте ключ.
 
-### Шаг 2. Запустите `Install.cmd`
-1. Скачайте архив **`GTA6-Russkaya-Vice-City-v1.1.zip`** из раздела [Releases](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/latest) и распакуйте в любую папку.
-2. Запустите **`Install.cmd`** — мастер аккуратно всё настроит сам:
+### Шаг 2. Запустите `Install.cmd` (всё уже в комплекте!)
+1. Скачайте готовый архив **`GTA6-Russkaya-Vice-City-v1.2-AllInOne.zip`** из раздела [Releases](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/latest) и распакуйте в любую папку. **Ничего дополнительно устанавливать не нужно** — портативный Python и все библиотеки уже внутри!
+2. Запустите **`Install.cmd`** — мастер за 10 секунд всё настроит:
    - найдёт папку с вашей сборкой GTA VI (попросит подтвердить выбор и сохранит резервные копии `.bak` существующих файлов);
-   - если на ПК ещё нет Python, поможет установить официальный Python с `python.org`;
    - предложит выбрать голоса (`1`, `2` или `3`), вставить скопированный ключ и создаст удобный ярлык **«ViceFM AI Radio (GTA VI)»** на рабочем столе.
 
 ### Шаг 3. Играйте!

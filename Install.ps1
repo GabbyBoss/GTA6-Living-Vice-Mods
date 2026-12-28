@@ -317,22 +317,27 @@ Write-Host "  [OK] Настройки сохранены в radio\.env" -Foregro
 Write-Host ''
 
 # ------------------------------------------------------------------------------
-# ШАГ 3: Автоматическая установка Python, окружения .venv, библиотек и ярлыка
+# ШАГ 3: Проверка встроенного комплекта Python (или автоустановка, если скачан исходник) + ярлык
 # ------------------------------------------------------------------------------
-Write-Host '[ШАГ 3/3] Автоматическая настройка Python и создание ярлыка...' -ForegroundColor Yellow
-$pyExe = Ensure-Python
-Write-Host "  [OK] Python: $pyExe" -ForegroundColor Green
+Write-Host '[ШАГ 3/3] Финальная настройка и создание ярлыка...' -ForegroundColor Yellow
+$bundledPy = Join-Path $radioDir 'runtime\python.exe'
+if (Test-Path $bundledPy) {
+    Write-Host '  [OK] Всё уже в комплекте (встроенный портативный Python + все библиотеки готовы)!' -ForegroundColor Green
+} else {
+    $pyExe = Ensure-Python
+    Write-Host "  [OK] Python: $pyExe" -ForegroundColor Green
 
-$venvDir = Join-Path $radioDir '.venv'
-if (-not (Test-Path $venvDir)) {
-    Write-Host '  Создаём изолированное окружение radio\.venv...' -ForegroundColor Gray
-    & $pyExe -m venv $venvDir
+    $venvDir = Join-Path $radioDir '.venv'
+    if (-not (Test-Path $venvDir)) {
+        Write-Host '  Создаём изолированное окружение radio\.venv...' -ForegroundColor Gray
+        & $pyExe -m venv $venvDir
+    }
+    $pip = Join-Path $venvDir 'Scripts\pip.exe'
+    Write-Host '  Устанавливаем библиотеки (numpy, aiohttp, soundfile, pycaw, dotenv)...' -ForegroundColor Gray
+    & $pip install --upgrade pip -q
+    & $pip install -r (Join-Path $radioDir 'requirements.txt') -q
+    Write-Host '  [OK] Все библиотеки установлены!' -ForegroundColor Green
 }
-$pip = Join-Path $venvDir 'Scripts\pip.exe'
-Write-Host '  Устанавливаем библиотеки (numpy, aiohttp, soundfile, pycaw, dotenv)...' -ForegroundColor Gray
-& $pip install --upgrade pip -q
-& $pip install -r (Join-Path $radioDir 'requirements.txt') -q
-Write-Host '  [OK] Все библиотеки установлены!' -ForegroundColor Green
 
 # Создаём ярлык запуска на Рабочем столе
 try {

@@ -12,6 +12,7 @@ __pycache__/
 .venv/
 venv/
 *.egg-info/
+radio/runtime/
 
 # Runtime caches, logs & state
 radio/fish_cache/
