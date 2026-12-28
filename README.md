@@ -1,6 +1,6 @@
 # 🎙️ Русский Вайс-Сити — Живое ИИ-радио для GTA VI
 
-![Русский Вайс-Сити — Яндекс Музыка](assets/cover.jpg)
+![Русский Вайс-Сити — Яндекс Музыка](assets/cover_ru_v2.jpg)
 
 > ### ⬇️ [СКАЧАТЬ МОД (v1.3 — GUI-установщик `.exe` • Всё в комплекте, 31 МБ)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.3.0/GTA6-Russkiy-Vice-City-v1.3-Setup.zip)
 > **Распаковал → запустил `RusskiyViceCity-Setup.exe` → поехал!** Всё уже внутри архива, дополнительно ничего устанавливать не нужно.
