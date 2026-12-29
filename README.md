@@ -87,6 +87,17 @@
    - API-ключи (если вы их указали) сохраняются **только локально** на вашем ПК в `%LOCALAPPDATA%\RusskiyViceCityRadio\radio\.env`.
 3. Включите плейлист в любимом плеере, запустите ярлык **«Русский Вайс-Сити — Радио (GTA VI)»** (`RusskiyViceCity-Radio.exe`) на рабочем столе и заходите в GTA VI.
 
+## Как пользоваться в игре (пошагово)
+
+1. **Откройте ваш музыкальный плеер** (Яндекс Музыка, Spotify, VK Музыка, YouTube Music, Apple Music, AIMP, VLC или вкладку браузера) и **включите воспроизведение трека / плейлиста**. Не закрывайте плеер — он должен оставаться открытым в фоне (компаньон считывает текущий трек через Windows Media Control / SMTC).
+2. **Запустите ярлык «Русский Вайс-Сити — Радио (GTA VI)»** (`RusskiyViceCity-Radio.exe`) на рабочем столе. Программа работает тихо в фоне и сама подключается к запущенной игре.
+3. **Зайдите в GTA VI, сядьте в машину и включите радиостанцию «Русский Вайс-Сити»** (станция с иконкой неонового заката).
+4. **Наслаждайтесь эфиром:** музыка из вашего плеера звучит прямо в игре, а каждые **1–3 трека** плавно приглушается, когда в эфир выходят ведущие с объявлением трека, игровым временем Вайс-Сити, прогнозом погоды, дуэтами и новостями.
+
+> **Полезно знать:**
+> - На паузе, в меню или когда радио в машине выключено — ведущие автоматически молчат и не перебивают кат-сцены.
+> - В режиме без **Google Gemini AI** (встроенные голоса Edge-TTS или Fish Audio) всё работает **в РФ полностью без VPN**. Если вы включили галочку **Google Gemini AI** для уникальных ИИ-диалогов — держите включённым VPN.
+
 ---
 
 ## Удаление
@@ -113,7 +124,8 @@
 
 - **GitHub Releases (актуальная версия и архив релизов):** [Releases](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases)
 - **История изменений:** [CHANGELOG.md](CHANGELOG.md)
-- **PlayGround.ru:** [Страница мода на PlayGround.ru](https://www.playground.ru/gta_6/file/gta_6_russkij_vajs_siti_zhivye_ii_veduschie_dlya_yandeks_muzyki_spotify_vk_youtube_music_exe-1903880)
+- **PlayGround.ru:** [Страница мода на PlayGround.ru](https://www.playground.ru/gta_6/file/gta_6_russkij_vajs_siti_zhivoe_russkoe_ii_radio_dlya_vseh_pleerov-1903880)
+- **LibertyCity.ru:** [Страница мода на LibertyCity.ru](https://libertycity.ru/files/gta-6/251796-russkijj-vajjs-siti-v1-5-1-zhivoe-ii.html)
 - **Сообщить об ошибке / предложить идею:** [GitHub Issues](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/issues)
 
 ---
