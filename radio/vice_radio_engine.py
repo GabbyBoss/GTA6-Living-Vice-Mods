@@ -460,14 +460,23 @@ async def _synth_edge(turns: List[Tuple[str, str]]) -> Tuple[np.ndarray, int]:
     voices = {'host_a': 'ru-RU-SvetlanaNeural', 'host_b': 'ru-RU-DmitryNeural'}
     wavs = []
     for sp, txt in turns:
-        comm = edge_tts.Communicate(txt, voices.get(sp, 'ru-RU-SvetlanaNeural'), rate='+4%')
+        clean_txt = txt.replace('«', '"').replace('»', '"').replace('—', '-').strip()
         buf = bytearray()
-        async for chunk in comm.stream():
-            if chunk.get('type') == 'audio':
-                buf.extend(chunk['data'])
+        last_err = None
+        for attempt in range(3):
+            buf.clear()
+            try:
+                comm = edge_tts.Communicate(clean_txt, voices.get(sp, 'ru-RU-SvetlanaNeural'), rate='+4%')
+                async for chunk in comm.stream():
+                    if chunk.get('type') == 'audio':
+                        buf.extend(chunk['data'])
+                if buf:
+                    break
+            except Exception as e:
+                last_err = e
+                await asyncio.sleep(0.45 * (attempt + 1))
         if not buf:
-            raise RuntimeError('edge-tts returned empty audio')
-        # Decode MP3 bytes via soundfile (libsndfile >= 1.1 supports MP3 natively)
+            raise RuntimeError(f'edge-tts failed after retries: {last_err}')
         x = await asyncio.to_thread(_decode_audio, bytes(buf), TARGET_SR)
         wavs.append(x)
     if len(wavs) == 1:
