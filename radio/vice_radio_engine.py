@@ -1,11 +1,11 @@
-"""ViceFM Live AI Radio Engine (Public Standalone Edition v21).
+"""ViceFM Live AI Radio Engine (Public Standalone Edition v22).
 
 Features:
-  - Real FM Hot-Clock (~85% uninterrupted music, 2-5 songs per block, 75% solo host, rare 30+ min long dialogues)
+  - Real FM Hot-Clock (live 1-3 song blocks, frequent in-game clock & weather reports, solo + duo banter)
   - Strict GTA VI / Leonida Universe Lore Sanitizer + Semantic Anti-Repeat
   - In-game clock & weather awareness via `vicefm.luau` (`vise.log`)
-  - Zero-shot voice cloning via Fish Audio (drop your own `voices/host_a.flac` + `voices/host_b.flac`)
-    OR built-in Gemini 3.8 Flash TTS Russian voices (works on free Gemini API key!)
+  - Zero-shot voice cloning via Fish Audio (drop your own `voices/host_a.flac` + `voices/host_b.flac`),
+    free no-VPN Microsoft Edge-TTS, OR built-in Gemini 3.8 Flash TTS Russian voices
   - Graceful offline fallback (uninterrupted music if internet/API is unavailable)
   - 0% GPU usage (pure NumPy studio mastering)
 """
@@ -245,6 +245,106 @@ GTA_NEWS = [
 ]
 
 
+TIME_CHECK_BY_TOD = {
+    'morning': [
+        'В Вайс-Сити сейчас {clk}. Доброе утро, Леонида! Захватите кофе из Бин Машин, а дальше — {a}, «{t}».',
+        'На студийных часах {clk}, солнце уже заливает Оушен-Бич. Просыпаемся под {a}, «{t}».',
+        'Сейчас {clk}, Вайс-Сити потихоньку просыпается и набирает темп. В эфире «{st}» — {a}, «{t}».',
+        'Доброе утро на волне «{st}»! В городе {clk}, самое время крутануть громкость — звучит {a}, «{t}».',
+        'В Вайс-Сити {clk}, свежий утренний бриз с залива и отличная музыка. Дальше — {a}, «{t}».',
+        'На часах {clk}, трафик на дамбе только оживает. Бодрого утра по всей Леониде с треком {a}, «{t}».',
+        'Прямо сейчас в Вайс-Сити {clk} — идеальное утро для поездки вдоль пальм Вайс-Бич. Включаем {a}, «{t}».',
+    ],
+    'day': [
+        'В Вайс-Сити сейчас {clk}, разгар дня по всему штату Леонида. В колонках «{st}» — {a}, «{t}».',
+        'На часах {clk}, солнце в зените над Оушен-Драйв. Освежаем дневной эфир треком {a}, «{t}».',
+        'Сейчас {clk}, и если вы сейчас в дороге от Вайс-Порта до Старфиш-Айленд — держите ритм: {a}, «{t}».',
+        'Добрый день, Вайс-Сити! На студийных часах {clk}, продолжаем дневной драйв — {a}, «{t}».',
+        'В Леониде {clk}, самое время открыть холодную иКолу и сделать погромче. Дальше — {a}, «{t}».',
+        'На волне «{st}» сейчас {clk}. Горячий асфальт, открытые окна и отличный трек: {a}, «{t}».',
+        'Прямо сейчас в Вайс-Сити {clk}. Не сбавляем темп посреди дня — в эфире {a}, «{t}».',
+    ],
+    'evening': [
+        'В Вайс-Сити сейчас {clk}, над Вайс-Бич уже зажигается вечерний неон. Дальше в эфире {a}, «{t}».',
+        'На часах {clk}, добрый вечер, Леонида! Оушен-Драйв переходит в вечерний режим под {a}, «{t}».',
+        'Сейчас {clk} — лучший вечерний час для неспешного круиза мимо Старфиш-Айленд. Включаем {a}, «{t}».',
+        'На студийных часах {clk}, огни Маленькой Кубы и побережья уже горят вовсю. С вами «{st}» и {a}, «{t}».',
+        'Добрый вечер на волне «{st}»! В Вайс-Сити {clk}, расслабляемся после долгого дня под {a}, «{t}».',
+        'В городе {clk}, жара спадает, а музыка только разогревается. Дальше звучит {a}, «{t}».',
+        'Прямо сейчас в Вайс-Сити {clk}, золотые огни набережной и правильный саундтрек — {a}, «{t}».',
+    ],
+    'night': [
+        'В Вайс-Сити сейчас {clk}. Ночной эфир «{st}» для всех, кто ещё не спит и держит руль — {a}, «{t}».',
+        'На часах {clk}, пустые проспекты и неон Оушен-Драйв полностью в вашем распоряжении. Звучит {a}, «{t}».',
+        'Сейчас {clk}, тёплая тропическая ночь над Леонидой. Не выключайте приёмник — дальше {a}, «{t}».',
+        'На студийных часах {clk}. От Вайс-Бич до Порт-Геллхорна горят только фонари и наши колонки: {a}, «{t}».',
+        'В Вайс-Сити {clk}, город затихает, но на волне «{st}» музыка не останавливается. Включаем {a}, «{t}».',
+        'Ночной Вайс-Сити, сейчас {clk}. Самое время для атмосферного ночного круиза под {a}, «{t}».',
+        'На часах {clk}, идеальная глухая ночь на трассах Леониды. Держим компанию треком {a}, «{t}».',
+    ],
+}
+
+WEATHER_LINES = {
+    'storm': [
+        'За окном студии настоящий тропический ливень — асфальт на Оушен-Драйв как зеркало, будьте аккуратнее за рулём! Дальше — {a}, «{t}».',
+        'В Вайс-Сити разыгрался серьёзный шторм, видимость на мостах к Старфиш-Айленд падает. Не гоните лишний раз, а в салоне пусть звучит {a}, «{t}».',
+        'Над Леонидой сейчас стена дождя и вспышки неона в лужах. Самое время спрятаться в машине и послушать {a}, «{t}».',
+        'Тропический ливень накрыл побережье Вайс-Бич — держите дистанцию на скользкой дороге. С вами «{st}», дальше {a}, «{t}».',
+        'В Вайс-Сити льёт как из ведра, дворники едва успевают. Зато в эфире «{st}» тепло и громко — включаем {a}, «{t}».',
+        'Штормовая погода над заливом и мокрый асфальт по всему Вайс-Сити. Пережидаем непогоду под {a}, «{t}».',
+    ],
+    'rain': [
+        'В Вайс-Сити сейчас идёт тёплый дождь, дороги блестят в свете фар. Сбавьте скорость на поворотах, а дальше — {a}, «{t}».',
+        'За окном студии моросит тропический дождь — идеальная атмосфера для неспешной поездки по Вайс-Бич. В эфире {a}, «{t}».',
+        'Над Оушен-Драйв прошёл дождь, асфальт влажный, но настроение на высоте. Продолжаем эфир — {a}, «{t}».',
+        'Тёплый дождь в Леониде стучит по крыше, а у нас в колонках «{st}» звучит {a}, «{t}».',
+        'В Вайс-Порту и центре сейчас сыро и дождливо, будьте внимательны на перекрёстках. Дальше в эфире {a}, «{t}».',
+        'Дождик освежил раскалённые улицы Вайс-Сити — воздух стал легче, а музыка ещё сочнее: {a}, «{t}».',
+    ],
+    'wind': [
+        'С океана сейчас дует свежий шквалистый ветер, пальмы на Вайс-Бич гнутся вовсю. Держите руль крепче — в эфире {a}, «{t}».',
+        'В Вайс-Сити сухо, но порывистый ветер с залива напоминает, кто здесь главный. Продолжаем с {a}, «{t}».',
+        'На побережье Леониды сегодня ветрено — отличный повод закрыть окна и добавить басов: {a}, «{t}».',
+        'Солёный ветер с Леонида-Кис гуляет по набережной, но асфальт сухой и трасса свободна. Дальше — {a}, «{t}».',
+        'Порывистый океанский бриз освежает Оушен-Драйв. С вами «{st}», включаем {a}, «{t}».',
+        'На мостах Вайс-Сити сегодня ощутимый боковой ветер, будьте начеку. В колонках — {a}, «{t}».',
+    ],
+    'clear_morning': [
+        'Утро в Вайс-Сити выдалось ясным и сухим — чистое небо над Оушен-Бич и идеальный асфальт. Поехали под {a}, «{t}».',
+        'Ни облачка над побережьем Леониды, лёгкий утренний бриз и яркое солнце. Дальше на «{st}» — {a}, «{t}».',
+        'В Вайс-Сити свежо, сухо и солнечно — лучшая погода, чтобы выехать пораньше. В эфире {a}, «{t}».',
+        'За окном студии безоблачное утро и спокойный океан. Заряжаем день треком {a}, «{t}».',
+        'Сухой асфальт и чистый утренний воздух от Вайс-Бич до Маленькой Кубы. Звучит {a}, «{t}».',
+    ],
+    'clear_day': [
+        'В Вайс-Сити сегодня жарко, ясно и абсолютно сухо — кондиционер на максимум, а в колонках {a}, «{t}».',
+        'Солнце Леониды жарит вовсю, асфальт сухой и видимость идеальная. Продолжаем дневной блок — {a}, «{t}».',
+        'Над Оушен-Драйв чистое голубое небо и ни намёка на дождь. Самое время для {a}, «{t}».',
+        'За окном студии классическая солнечная погода Вайс-Сити — открываем крышу и слушаем {a}, «{t}».',
+        'Ясный, тёплый день по всему побережью от Старфиш-Айленд до Порт-Геллхорна. В эфире {a}, «{t}».',
+    ],
+    'clear_evening': [
+        'Вечер в Вайс-Сити тёплый и ясный — чистый закат над заливом и сухой асфальт. Включаем {a}, «{t}».',
+        'Ни капли дождя, мягкий вечерний воздух и огни Вайс-Бич на горизонте. На волне «{st}» — {a}, «{t}».',
+        'За окном студии спокойный ясный вечер, идеальная погода для поездки по Оушен-Драйв. Звучит {a}, «{t}».',
+        'Тёплый и сухой вечер в Леониде — город сияет, а у нас дальше {a}, «{t}».',
+        'Ясное небо на закате и лёгкий бриз с океана. Продолжаем вечерний эфир треком {a}, «{t}».',
+    ],
+    'clear_night': [
+        'Тёплая, ясная и сухая ночь в Вайс-Сити — трассы свободны, неон сияет. В колонках {a}, «{t}».',
+        'Над Леонидой чистое звёздное небо и спокойный ночной воздух. Идеальный фон для {a}, «{t}».',
+        'За окном студии тихая сухая ночь, асфальт держит отлично — катайтесь в удовольствие под {a}, «{t}».',
+        'Ночной Вайс-Сити без единой тучки: только огни побережья и «{st}». Дальше — {a}, «{t}».',
+        'Спокойная ясная ночь от Оушен-Бич до Грассриверс. Остаёмся в эфире с {a}, «{t}».',
+    ],
+    'generic': [
+        'За окном студии классическая тропическая атмосфера Вайс-Сити — пальмы, океан и правильный ритм. Дальше — {a}, «{t}».',
+        'В Леониде погода меняется быстро, но музыка на волне «{st}» всегда на уровне. Включаем {a}, «{t}».',
+        'Какой бы ни была погода на Оушен-Драйв, в салоне с «{st}» всегда солнечно. Звучит {a}, «{t}».',
+        'От Вайс-Бич до Порт-Геллхорна — отличный саундтрек для любой дороги: {a}, «{t}».',
+    ],
+}
+
 DUO_BANTER = [
     (
         'В Вайс-Сити сейчас отличное настроение, правда, {hb}?',
@@ -262,14 +362,73 @@ DUO_BANTER = [
         'Ну что, {hb}, ещё пару треков без перерыва?',
         'Легко, {ha}! На волне «{st}» — {a}, «{t}».',
     ),
+    (
+        '{hb}, признайся, ты бы сейчас тоже махнул по дамбе к Старфиш-Айленд?',
+        'Ещё как, {ha}! Особенно если в колонках играет {a}, «{t}».',
+    ),
+    (
+        'В студии «{st}» по-прежнему {ha} и {hb}, и мы не сбавляем обороты.',
+        'Точно, {ha} — держите следующий трек: {a}, «{t}».',
+    ),
+    (
+        'Слушай, {hb}, от Вайс-Бич до Порт-Геллхорна сегодня все на нашей волне!',
+        'И правильно делают, {ha}! Дальше для всей Леониды — {a}, «{t}».',
+    ),
+    (
+        '{hb}, пора выдать что-нибудь по-настоящему сочное в эфир.',
+        'Уже ставлю, {ha}! На волне «{st}» — {a}, «{t}».',
+    ),
+]
+
+DUO_TIME_BANTER = [
+    (
+        '{hb}, ты на часы смотрел? В Вайс-Сити уже {clk}!',
+        'Время в Леониде летит незаметно, {ha}. Не тормозим — дальше {a}, «{t}».',
+    ),
+    (
+        'На студийных часах {clk}, а мы с {hb} всё ещё заряжаем «{st}»!',
+        'И не собираемся сбавлять, {ha}! В эфире {a}, «{t}».',
+    ),
+    (
+        'Кстати, в Вайс-Сити сейчас {clk} — идеальный момент для этого трека, {hb}.',
+        'Полностью согласен, {ha}! Включаем {a}, «{t}».',
+    ),
+    (
+        '{hb}, напомни слушателям время — на часах уже {clk}.',
+        'Точно, {ha}, в Вайс-Сити {clk}, а у нас в колонках — {a}, «{t}».',
+    ),
+]
+
+DUO_WEATHER_RAIN_BANTER = [
+    (
+        '{hb}, глянь в окно студии — в Вайс-Сити снова дождь, дороги совсем мокрые!',
+        'Да, {ha}, слушатели, будьте аккуратнее на поворотах. А настроение поднимет {a}, «{t}».',
+    ),
+    (
+        'Тропический дождь над Оушен-Драйв выглядит киношно, правда, {hb}?',
+        'Особенно из сухого салона, {ha}! С вами «{st}», дальше — {a}, «{t}».',
+    ),
+]
+
+DUO_WEATHER_CLEAR_BANTER = [
+    (
+        '{hb}, за окном Вайс-Сити чистейшая погода — хоть прямо сейчас на Вайс-Бич!',
+        'Сначала отработаем эфир, {ha}! А пока для всех за рулём — {a}, «{t}».',
+    ),
+    (
+        'Асфальт сухой, видимость отличная — идеальный день в Леониде, да, {hb}?',
+        'Лучше не придумаешь, {ha}! Под такую погоду идеально заходит {a}, «{t}».',
+    ),
 ]
 
 
-def _decide_break(env: dict, force: bool = False) -> dict:
-    now = time.time()
+def _decide_break(env: dict, force: bool = False, now: Optional[float] = None) -> dict:
+    now = time.time() if now is None else float(now)
     pacing = RADIO_CFG.get('pacing', {})
-    min_gap = int(pacing.get('min_tracks_between_breaks', 2))
-    max_gap = int(pacing.get('max_tracks_between_breaks', 5))
+    min_gap = int(pacing.get('min_tracks_between_breaks', 1))
+    max_gap = int(pacing.get('max_tracks_between_breaks', 3))
+    time_cd = float(pacing.get('time_check_min_interval_min', 4.5)) * 60.0
+    weather_cd = float(pacing.get('weather_min_interval_min', 4.5)) * 60.0
     long_cd = float(pacing.get('long_dialogue_min_interval_min', 30.0)) * 60.0
     news_cd = float(pacing.get('news_min_interval_min', 14.0)) * 60.0
     ad_cd = float(pacing.get('ad_min_interval_min', 18.0)) * 60.0
@@ -282,23 +441,30 @@ def _decide_break(env: dict, force: bool = False) -> dict:
 
     if not force and silent < gap:
         recent['tracks_silent'] = silent + 1
-        if silent >= 1 and random.random() < 0.18:
+        if silent >= 1 and random.random() < 0.15:
             return {'kind': 'ultra_short'}
         return {'kind': 'none'}
 
     recent['tracks_silent'] = 0
     recent['target_gap'] = random.randint(min_gap, max_gap)
     last_k = recent.get('last_kind', '')
-    pool = [('ultra_short', 38), ('jingle', 18), ('weather', 12)]
+    has_clock = bool(env.get('clock_spoken'))
+    has_env = bool(env)
+
+    pool = [('ultra_short', 20), ('jingle', 10)]
+    if has_clock and now - float(recent.get('last_time_ts', 0)) >= time_cd and last_k != 'time_check':
+        pool.append(('time_check', 34))
+    if now - float(recent.get('last_weather_ts', 0)) >= weather_cd and last_k != 'weather':
+        pool.append(('weather', 28 if has_env else 12))
     if now - float(recent.get('last_news_ts', 0)) >= news_cd and last_k != 'news':
         pool.append(('news', 10))
     if now - float(recent.get('last_ad_ts', 0)) >= ad_cd and last_k != 'ad':
         pool.append(('ad', 8))
     cohost = os.getenv('COHOST_ENABLED', '1').strip().lower() not in ('0', 'false', 'no', 'off')
     if cohost and last_k != 'duo_quick':
-        pool.append(('duo_quick', 16))
+        pool.append(('duo_quick', 20))
     if cohost and os.getenv('USE_GEMINI_AI', '0').strip().lower() not in ('0', 'false', 'no', 'off') and os.getenv('GEMINI_API_KEY') and now - float(recent.get('last_long_ts', 0)) >= long_cd and last_k != 'long_dialogue':
-        pool.append(('long_dialogue', 4))
+        pool.append(('long_dialogue', 5))
 
     r = random.uniform(0, sum(w for _, w in pool))
     acc = 0.0
@@ -309,6 +475,8 @@ def _decide_break(env: dict, force: bool = False) -> dict:
             chosen = k
             break
     recent['last_kind'] = chosen
+    if chosen == 'time_check': recent['last_time_ts'] = now
+    if chosen == 'weather': recent['last_weather_ts'] = now
     if chosen == 'news': recent['last_news_ts'] = now
     if chosen == 'ad': recent['last_ad_ts'] = now
     if chosen == 'long_dialogue': recent['last_long_ts'] = now
@@ -448,7 +616,9 @@ async def _synth_gemini(turns: List[Tuple[str, str]]) -> Tuple[np.ndarray, int]:
     if not api_key:
         raise RuntimeError('GEMINI_API_KEY not set')
     sess = await _http()
-    names = {'host_a': HOST_A_NAME, 'host_b': HOST_B_NAME}
+    ha_name = os.getenv('HOST_A_NAME', HOST_A_NAME).strip() or 'Настя'
+    hb_name = os.getenv('HOST_B_NAME', HOST_B_NAME).strip() or 'Антон'
+    names = {'host_a': ha_name, 'host_b': hb_name}
     items = [{'type': 'text', 'text': txt, 'annotations': [{'type': 'speech_metadata', 'speaker': names[sp], 'style': 'natural warm Russian FM radio host'}]} for sp, txt in turns]
     uniq = list(dict.fromkeys(sp for sp, _ in turns))
     if len(uniq) == 1:
@@ -528,43 +698,84 @@ async def synthesize(turns: List[Tuple[str, str]]) -> Tuple[np.ndarray, int]:
     return await _synth_edge(turns)
 
 
-async def make_break(key: str, vise_log_path: Optional[Path] = None, force: bool = False) -> Optional[Tuple[np.ndarray, int]]:
-    if not RADIO_CFG.get('enabled', True):
-        return None
-    title, artist = parse_track_key(key)
-    env = read_studio_env(vise_log_path)
-    plan = _decide_break(env, force=force)
-    kind = plan['kind']
-    if kind == 'none':
-        commit()
-        return None
+def _pick_non_repetitive(key: str, templates: list, fmt_kwargs: dict) -> str:
+    recent_texts = recent.get('recent_texts', [])
+    rendered = [(tpl, tpl.format(**fmt_kwargs)) for tpl in templates]
+    fresh = [tpl for tpl, txt in rendered if not lore.is_semantically_repetitive(txt, recent_texts)]
+    chosen_tpl = choose(key, fresh or templates)
+    return chosen_tpl.format(**fmt_kwargs)
 
+
+def _weather_bucket(env: dict) -> str:
+    if not env:
+        return 'generic'
+    rain = int(env.get('rain', 0))
+    wind = int(env.get('wind', 0))
+    if rain >= 60:
+        return 'storm'
+    if rain >= 12:
+        return 'rain'
+    if wind >= 16:
+        return 'wind'
+    tod = env.get('tod_bucket', 'day')
+    if tod not in ('morning', 'day', 'evening', 'night'):
+        tod = 'day'
+    return f'clear_{tod}'
+
+
+def build_break_turns(key: str, env: dict, plan: dict) -> Tuple[str, List[Tuple[str, str]]]:
+    title, artist = parse_track_key(key)
+    kind = plan['kind']
     sp = _pick_host()
     ha = os.getenv('HOST_A_NAME', HOST_A_NAME).strip() or 'Настя'
     hb = os.getenv('HOST_B_NAME', HOST_B_NAME).strip() or 'Антон'
     st = os.getenv('STATION_NAME', STATION_NAME).strip() or 'Русский Вайс-Сити'
     cohost = os.getenv('COHOST_ENABLED', '1').strip().lower() not in ('0', 'false', 'no', 'off')
+    clk = env.get('clock_spoken', '')
+    tod = env.get('tod_bucket', 'day')
+    if tod not in TIME_CHECK_BY_TOD:
+        tod = 'day'
+    fmt = {
+        'st': st,
+        'ha': ha,
+        'hb': hb,
+        'a': artist or 'отличный трек',
+        't': title,
+        'clk': clk,
+    }
 
     if kind in ('duo_quick', 'long_dialogue') and cohost:
-        p1, p2 = choose('duo', DUO_BANTER)
-        t1 = p1.format(st=st, ha=ha, hb=hb, a=artist or 'отличный трек', t=title)
-        t2 = p2.format(st=st, ha=ha, hb=hb, a=artist or 'отличный трек', t=title)
+        duo_key = 'duo'
+        duo_pool = DUO_BANTER
+        roll = random.random()
+        if clk and roll < 0.30:
+            duo_key = 'duo_time'
+            duo_pool = DUO_TIME_BANTER
+        elif env and roll < 0.50:
+            if int(env.get('rain', 0)) >= 12:
+                duo_key = 'duo_rain'
+                duo_pool = DUO_WEATHER_RAIN_BANTER
+            else:
+                duo_key = 'duo_clear'
+                duo_pool = DUO_WEATHER_CLEAR_BANTER
+        p1, p2 = choose(duo_key, duo_pool)
+        t1 = p1.format(**fmt)
+        t2 = p2.format(**fmt)
         t1, _ = lore.sanitize_gta_lore(t1, exempt_phrases=(title, artist, ha, hb))
         t2, _ = lore.sanitize_gta_lore(t2, exempt_phrases=(title, artist, ha, hb))
-        clip = await synthesize([('host_a', t1), ('host_b', t2)])
-        recent['recent_texts'] = (recent.get('recent_texts', []) + [t1 + ' ' + t2])[-24:]
-        commit()
-        return clip
+        return kind, [('host_a', t1), ('host_b', t2)]
 
-    if kind == 'ultra_short':
-        txt = choose('ultra', ULTRA_SHORT_SOLO).format(st=st, a=artist or 'отличный трек', t=title)
-    elif kind == 'jingle':
-        txt = choose('jingle', JINGLE_LINES).format(st=st)
+    if kind == 'time_check' and clk:
+        txt = _pick_non_repetitive(f'time_{tod}', TIME_CHECK_BY_TOD[tod], fmt)
     elif kind == 'weather':
-        if env.get('rain', 0) >= 25:
-            txt = f'В Вайс-Сити сейчас дождь и мокрые дороги, будьте аккуратнее за рулём. А дальше — {artist}, «{title}».'
-        else:
-            txt = f'В Вайс-Сити отличная погода и сухой асфальт. Дальше в эфире — {artist}, «{title}».'
+        wb = _weather_bucket(env)
+        txt = _pick_non_repetitive(f'weather_{wb}', WEATHER_LINES[wb], fmt)
+        if clk and random.random() < 0.45 and clk not in txt:
+            txt = f'В Вайс-Сити сейчас {clk}. {txt}'
+    elif kind == 'ultra_short':
+        txt = choose('ultra', ULTRA_SHORT_SOLO).format(**fmt)
+    elif kind == 'jingle':
+        txt = choose('jingle', JINGLE_LINES).format(**fmt)
     elif kind == 'news':
         cands = [n for n in GTA_NEWS if not lore.is_semantically_repetitive(n, recent.get('recent_texts', []))]
         body = choose('news', cands or GTA_NEWS)
@@ -573,10 +784,24 @@ async def make_break(key: str, vise_log_path: Optional[Path] = None, force: bool
         cands = [a for a in GTA_COMMERCIALS if not lore.is_semantically_repetitive(a, recent.get('recent_texts', []))]
         txt = choose('ad', cands or GTA_COMMERCIALS)
     else:
-        txt = choose('ultra', ULTRA_SHORT_SOLO).format(st=st, a=artist or 'отличный трек', t=title)
+        txt = choose('ultra', ULTRA_SHORT_SOLO).format(**fmt)
 
     txt, _ = lore.sanitize_gta_lore(txt, exempt_phrases=(title, artist, ha, hb))
-    clip = await synthesize([(sp, txt)])
-    recent['recent_texts'] = (recent.get('recent_texts', []) + [txt])[-24:]
+    return kind, [(sp, txt)]
+
+
+async def make_break(key: str, vise_log_path: Optional[Path] = None, force: bool = False) -> Optional[Tuple[np.ndarray, int]]:
+    if not RADIO_CFG.get('enabled', True):
+        return None
+    env = read_studio_env(vise_log_path)
+    plan = _decide_break(env, force=force)
+    if plan['kind'] == 'none':
+        commit()
+        return None
+
+    _, turns = build_break_turns(key, env, plan)
+    clip = await synthesize(turns)
+    joined = ' '.join(t for _, t in turns)
+    recent['recent_texts'] = (recent.get('recent_texts', []) + [joined])[-24:]
     commit()
     return clip

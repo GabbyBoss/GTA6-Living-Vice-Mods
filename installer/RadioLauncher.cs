@@ -19,7 +19,7 @@ namespace RusskiyViceCityRadio
             if (pyExe == null || !File.Exists(script))
             {
                 MessageBox.Show(
-                    "Файлы радио не найдены. Запустите RusskiyViceCity-v1.4-Installer.exe для установки.",
+                    "Файлы радио не найдены. Запустите RusskiyViceCity-v1.5.1-Installer.exe для установки.",
                     "Русский Вайс-Сити — Радио",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);

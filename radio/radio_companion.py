@@ -332,7 +332,7 @@ async def run_loop(pid: int, game_exe: Path) -> None:
                     return active() and state.play and state.counter == n and state.key == k and state.pending == k
                 async def _job(k=state.key, v=valid):
                     try:
-                        res = await asyncio.wait_for(engine.make_break(k, vise_log_path=vise_log), 32)
+                        res = await asyncio.wait_for(engine.make_break(k, vise_log_path=vise_log), 42)
                         if res is None or not v():
                             return True
                         print(f'[ЭФИР] Ведущие выходят в эфир перед треком: {k}')

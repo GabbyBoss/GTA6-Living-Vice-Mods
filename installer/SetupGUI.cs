@@ -91,7 +91,7 @@ namespace RusskiyViceCitySetup
                 : AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
             _radioDir = Path.Combine(_rootDir, "radio");
 
-            Text = "Русский Вайс-Сити — Установщик ИИ-радио для GTA VI";
+            Text = "Русский Вайс-Сити v1.5.1 — Установщик ИИ-радио для GTA VI";
             Size = new Size(650, 845);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -900,7 +900,7 @@ namespace RusskiyViceCitySetup
                             string norm = (entry.FullName ?? "").Replace('\\', '/').TrimStart('/');
                             if (string.IsNullOrEmpty(norm)) continue;
 
-                            // Strip top-level wrapper folder (e.g. "GTA6-Russkiy-Vice-City-v1.5/")
+                            // Strip top-level wrapper folder (e.g. "GTA6-Russkiy-Vice-City-v1.5.1/")
                             int slash = norm.IndexOf('/');
                             string rel = slash >= 0 ? norm.Substring(slash + 1) : norm;
                             if (string.IsNullOrEmpty(rel)) continue;
