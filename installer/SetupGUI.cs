@@ -92,7 +92,7 @@ namespace RusskiyViceCitySetup
             _radioDir = Path.Combine(_rootDir, "radio");
 
             Text = "Русский Вайс-Сити — Установщик ИИ-радио для GTA VI";
-            Size = new Size(650, 815);
+            Size = new Size(650, 845);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -217,7 +217,17 @@ namespace RusskiyViceCitySetup
             Controls.Add(_chkGeminiAI);
             y += 28;
 
-            // Custom voices sub-panel
+            // Always-visible host names (works for all 3 voice modes!)
+            Controls.Add(new Label { Text = "Имя ведущего:", Location = new Point(20, y + 3), AutoSize = true });
+            _txtHostBName = MakeTextBox("Антон", 130, y, 160);
+            Controls.Add(_txtHostBName);
+
+            Controls.Add(new Label { Text = "Имя соведущей:", Location = new Point(310, y + 3), AutoSize = true });
+            _txtHostAName = MakeTextBox("Настя", 430, y, 185);
+            Controls.Add(_txtHostAName);
+            y += 32;
+
+            // Custom voices sub-panel (audio file pickers only)
             _customPanel = new Panel
             {
                 Location = new Point(20, y),
@@ -225,17 +235,17 @@ namespace RusskiyViceCitySetup
                 BackColor = Color.FromArgb(28, 30, 48),
                 Visible = false
             };
-            _txtHostAName = MakeTextBox("Ведущая", 8, 8, 110);
-            _txtHostAFile = MakeTextBox("", 126, 8, 360);
-            var btnPickA = MakeSmallButton("Файл 1...", 494, 6, 94);
-            btnPickA.Click += (s, e) => PickAudio(_txtHostAFile);
+            _customPanel.Controls.Add(new Label { Text = "Голос ведущего:", Location = new Point(8, 11), AutoSize = true });
+            _txtHostBFile = MakeTextBox("", 126, 8, 360);
+            var btnPickB = MakeSmallButton("Файл 1...", 494, 6, 94);
+            btnPickB.Click += (s, e) => PickAudio(_txtHostBFile);
 
-            _txtHostBName = MakeTextBox("Ведущий", 8, 38, 110);
-            _txtHostBFile = MakeTextBox("", 126, 38, 360);
+            _customPanel.Controls.Add(new Label { Text = "Голос соведущей:", Location = new Point(8, 41), AutoSize = true });
+            _txtHostAFile = MakeTextBox("", 126, 38, 360);
             _btnPickB = MakeSmallButton("Файл 2...", 494, 36, 94);
-            _btnPickB.Click += (s, e) => PickAudio(_txtHostBFile);
+            _btnPickB.Click += (s, e) => PickAudio(_txtHostAFile);
 
-            _customPanel.Controls.AddRange(new Control[] { _txtHostAName, _txtHostAFile, btnPickA, _txtHostBName, _txtHostBFile, _btnPickB });
+            _customPanel.Controls.AddRange(new Control[] { _txtHostBFile, btnPickB, _txtHostAFile, _btnPickB });
             Controls.Add(_customPanel);
             y += 76;
 
@@ -390,8 +400,8 @@ namespace RusskiyViceCitySetup
         {
             _customPanel.Visible = _rbCustom.Checked;
             bool cohost = _chkCohost.Checked;
-            _txtHostBName.Enabled = cohost;
-            _txtHostBFile.Enabled = cohost;
+            _txtHostAName.Enabled = cohost;
+            _txtHostAFile.Enabled = cohost;
             _btnPickB.Enabled = cohost;
 
             bool needFish = !_rbFreeEdge.Checked;
@@ -568,8 +578,8 @@ namespace RusskiyViceCitySetup
                 voiceMode = "edge_free";
             }
             bool cohostEnabled = _chkCohost.Checked;
-            string hostA = _rbCustom.Checked && !string.IsNullOrWhiteSpace(_txtHostAName.Text) ? _txtHostAName.Text.Trim() : "Настя";
-            string hostB = _rbCustom.Checked && !string.IsNullOrWhiteSpace(_txtHostBName.Text) ? _txtHostBName.Text.Trim() : "Антон";
+            string hostA = string.IsNullOrWhiteSpace(_txtHostAName.Text) ? "Настя" : _txtHostAName.Text.Trim();
+            string hostB = string.IsNullOrWhiteSpace(_txtHostBName.Text) ? "Антон" : _txtHostBName.Text.Trim();
 
             string[] srcMap = new[] { "auto", "yandex", "spotify", "browser" };
             string musicSource = (_cmbMusicSource.SelectedIndex >= 0 && _cmbMusicSource.SelectedIndex < srcMap.Length)
