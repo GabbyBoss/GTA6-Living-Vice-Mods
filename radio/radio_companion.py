@@ -41,6 +41,7 @@ TARGET_EXES = (
     'americas.exe', 'gta6.exe', 'gtavi.exe', 'recomp.exe',
 )
 TARGET_EXE_KEYWORDS = ('vodka', 'tequila', 'americas', 'gta6', 'gtavi')
+EXCLUDED_EXE_KEYWORDS = ('launcher', 'setup', 'installer', 'updater', 'crash', 'unins', 'radio')
 DUCK_DEPTH = 0.34
 
 K = ct.WinDLL('kernel32', use_last_error=True)
@@ -54,6 +55,8 @@ def _is_game_exe(name_lower: str) -> bool:
     custom = os.getenv('GAME_EXE_NAME', '').strip().lower()
     if custom and name_lower == custom:
         return True
+    if any(bad in name_lower for bad in EXCLUDED_EXE_KEYWORDS):
+        return False
     if name_lower in TARGET_EXES:
         return True
     return name_lower.endswith('.exe') and any(kw in name_lower for kw in TARGET_EXE_KEYWORDS)
@@ -306,6 +309,7 @@ async def run_loop(pid: int, game_exe: Path) -> None:
                         state.counter += 1
                         state.stamp = now
                         logging.info('SMTC track [%s]: %s', s_app, s_key)
+                        print(f'[ТРЕК] {s_key} ({s_app})')
                 elif smtc_mode:
                     state.on = False
                     state.play = False
@@ -331,6 +335,7 @@ async def run_loop(pid: int, game_exe: Path) -> None:
                         res = await asyncio.wait_for(engine.make_break(k, vise_log_path=vise_log), 22)
                         if res is None or not v():
                             return True
+                        print(f'[ЭФИР] Ведущие выходят в эфир перед треком: {k}')
                         return await play_with_ducking(pack_wav(*res), v)
                     except Exception as e:
                         logging.info('offline/music-only fallback (%s)', type(e).__name__)
@@ -357,10 +362,13 @@ if __name__ == '__main__':
     mutex = K.CreateMutexW(None, False, 'Local\\ViceFMCompanionPublic')
     if not mutex or ct.get_last_error() == 183:
         sys.exit(0)
-    print('ViceFM Live AI Radio Companion waiting for GTA VI (vodka / vodka-continued / tequila)...')
+    print('============================================================')
+    print('  Русский Вайс-Сити — ИИ-радио (GTA VI) v1.5')
+    print('  Ожидание запуска игры (vodka / vodka-continued / tequila)...')
+    print('============================================================')
     while True:
         found = find_game_process()
         if found:
             asyncio.run(run_loop(*found))
-            break
+            print('[INFO] Игра закрыта. Ожидание нового запуска...')
         time.sleep(1.0)

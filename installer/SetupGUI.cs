@@ -17,10 +17,32 @@ namespace RusskiyViceCitySetup
     internal static class Program
     {
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if (args != null && args.Length >= 2 && args[0] == "--screenshot")
+            {
+                using (var f = new SetupForm())
+                {
+                    f.CreateControl();
+                    f.PerformLayout();
+                    using (var bmp = new Bitmap(f.Width, f.Height))
+                    {
+                        f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height));
+                        bmp.Save(args[1], System.Drawing.Imaging.ImageFormat.Png);
+                    }
+                }
+                return;
+            }
+            if (args != null && args.Length >= 2 && args[0] == "--selftest")
+            {
+                using (var f = new SetupForm())
+                {
+                    f.RunSelfTest(args[1]);
+                }
+                return;
+            }
             Application.Run(new SetupForm());
         }
     }
@@ -37,8 +59,9 @@ namespace RusskiyViceCitySetup
 
         private readonly RadioButton _rbPreset;
         private readonly RadioButton _rbCustom;
-        private readonly RadioButton _rbGemini;
+        private readonly RadioButton _rbFreeEdge;
         private readonly CheckBox _chkCohost;
+        private readonly CheckBox _chkGeminiAI;
 
         private readonly Panel _customPanel;
         private readonly TextBox _txtHostAName;
@@ -47,7 +70,9 @@ namespace RusskiyViceCitySetup
         private readonly TextBox _txtHostBFile;
         private readonly Button _btnPickB;
 
+        private readonly Label _lblGeminiKey;
         private readonly TextBox _txtGeminiKey;
+        private readonly LinkLabel _lnkGeminiKey;
         private readonly TextBox _txtFishKey;
         private readonly Label _lblFishKey;
         private readonly LinkLabel _lnkFishKey;
@@ -67,7 +92,7 @@ namespace RusskiyViceCitySetup
             _radioDir = Path.Combine(_rootDir, "radio");
 
             Text = "Русский Вайс-Сити — Установщик ИИ-радио для GTA VI";
-            Size = new Size(650, 785);
+            Size = new Size(650, 815);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -141,43 +166,55 @@ namespace RusskiyViceCitySetup
 
             _rbPreset = new RadioButton
             {
-                Text = "Готовые живые голоса ведущих (Рекомендуется — нужны ключи Google + Fish Audio)",
+                Text = "Готовые живые голоса ведущих (Рекомендуется — ключ Fish Audio, работает в РФ без VPN)",
                 Location = new Point(24, y),
-                Size = new Size(590, 22),
+                Size = new Size(595, 22),
                 Checked = true,
                 ForeColor = Color.FromArgb(130, 255, 190)
             };
             y += 24;
             _rbCustom = new RadioButton
             {
-                Text = "Свои голоса (выберите записи .wav / .flac по 10–30 сек — Google + Fish Audio)",
+                Text = "Свои голоса (записи .wav / .flac по 10–30 сек — ключ Fish Audio, без VPN)",
                 Location = new Point(24, y),
-                Size = new Size(590, 22),
+                Size = new Size(595, 22),
                 ForeColor = Color.FromArgb(170, 225, 255)
             };
             y += 24;
-            _rbGemini = new RadioButton
+            _rbFreeEdge = new RadioButton
             {
-                Text = "Стандартные русские голоса Google (Быстрый старт — нужен только 1 ключ Google)",
+                Text = "Бесплатные русские голоса без ключей и без VPN (Microsoft Edge — запуск сразу!)",
                 Location = new Point(24, y),
-                Size = new Size(590, 22),
+                Size = new Size(595, 22),
                 ForeColor = Color.FromArgb(220, 222, 235)
             };
             Controls.Add(_rbPreset);
             Controls.Add(_rbCustom);
-            Controls.Add(_rbGemini);
-            y += 28;
+            Controls.Add(_rbFreeEdge);
+            y += 26;
 
             _chkCohost = new CheckBox
             {
                 Text = "Включить соведущую (2 ведущих в эфире — живые диалоги и смены)",
                 Location = new Point(24, y),
-                Size = new Size(590, 22),
+                Size = new Size(595, 22),
                 Checked = true,
                 ForeColor = Color.FromArgb(255, 220, 140)
             };
             _chkCohost.CheckedChanged += (s, e) => RefreshVoiceUI();
             Controls.Add(_chkCohost);
+            y += 24;
+
+            _chkGeminiAI = new CheckBox
+            {
+                Text = "Уникальные ИИ-диалоги через Google Gemini (опционально — в РФ нужен VPN для ключа)",
+                Location = new Point(24, y),
+                Size = new Size(595, 22),
+                Checked = false,
+                ForeColor = Color.FromArgb(255, 175, 145)
+            };
+            _chkGeminiAI.CheckedChanged += (s, e) => RefreshVoiceUI();
+            Controls.Add(_chkGeminiAI);
             y += 28;
 
             // Custom voices sub-panel
@@ -206,15 +243,16 @@ namespace RusskiyViceCitySetup
             Controls.Add(MakeSectionLabel("3. Бесплатные ключи и название станции (хранятся только у вас на ПК)", 20, y));
             y += 26;
 
-            Controls.Add(new Label { Text = "Google Gemini API Key:", Location = new Point(20, y + 3), AutoSize = true });
-            _txtGeminiKey = MakeTextBox("", 185, y, 310);
-            var lnkGem = MakeLink("Получить ↗", 505, y + 3, "https://aistudio.google.com/apikey");
+            _lblGeminiKey = new Label { Text = "Google Gemini (нужен VPN):", Location = new Point(20, y + 3), AutoSize = true };
+            _txtGeminiKey = MakeTextBox("", 195, y, 300);
+            _lnkGeminiKey = MakeLink("Получить ↗", 505, y + 3, "https://aistudio.google.com/apikey");
+            Controls.Add(_lblGeminiKey);
             Controls.Add(_txtGeminiKey);
-            Controls.Add(lnkGem);
+            Controls.Add(_lnkGeminiKey);
             y += 34;
 
             _lblFishKey = new Label { Text = "Fish Audio API Key:", Location = new Point(20, y + 3), AutoSize = true };
-            _txtFishKey = MakeTextBox("", 185, y, 310);
+            _txtFishKey = MakeTextBox("", 195, y, 300);
             _lnkFishKey = MakeLink("Получить ↗", 505, y + 3, "https://fish.audio/app/api-keys/");
             Controls.Add(_lblFishKey);
             Controls.Add(_txtFishKey);
@@ -222,15 +260,15 @@ namespace RusskiyViceCitySetup
             y += 34;
 
             Controls.Add(new Label { Text = "Название радиостанции:", Location = new Point(20, y + 3), AutoSize = true });
-            _txtStation = MakeTextBox("Русский Вайс-Сити", 185, y, 310);
+            _txtStation = MakeTextBox("Русский Вайс-Сити", 195, y, 300);
             Controls.Add(_txtStation);
             y += 34;
 
             Controls.Add(new Label { Text = "Источник музыки:", Location = new Point(20, y + 3), AutoSize = true });
             _cmbMusicSource = new ComboBox
             {
-                Location = new Point(185, y),
-                Size = new Size(430, 24),
+                Location = new Point(195, y),
+                Size = new Size(420, 24),
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 BackColor = Color.FromArgb(30, 32, 52),
                 ForeColor = Color.White,
@@ -284,7 +322,7 @@ namespace RusskiyViceCitySetup
 
             _rbPreset.CheckedChanged += (s, e) => RefreshVoiceUI();
             _rbCustom.CheckedChanged += (s, e) => RefreshVoiceUI();
-            _rbGemini.CheckedChanged += (s, e) => RefreshVoiceUI();
+            _rbFreeEdge.CheckedChanged += (s, e) => RefreshVoiceUI();
             RefreshVoiceUI();
 
             Load += (s, e) => StartAutoScan();
@@ -355,10 +393,16 @@ namespace RusskiyViceCitySetup
             _txtHostBName.Enabled = cohost;
             _txtHostBFile.Enabled = cohost;
             _btnPickB.Enabled = cohost;
-            bool needFish = !_rbGemini.Checked;
+
+            bool needFish = !_rbFreeEdge.Checked;
             _lblFishKey.Enabled = needFish;
             _txtFishKey.Enabled = needFish;
             _lnkFishKey.Enabled = needFish;
+
+            bool needGemini = _chkGeminiAI.Checked;
+            _lblGeminiKey.Enabled = needGemini;
+            _txtGeminiKey.Enabled = needGemini;
+            _lnkGeminiKey.Enabled = needGemini;
         }
 
         private void PickAudio(TextBox target)
@@ -506,14 +550,23 @@ namespace RusskiyViceCitySetup
             string fishKey = _txtFishKey.Text.Trim();
             string station = string.IsNullOrWhiteSpace(_txtStation.Text) ? "Русский Вайс-Сити" : _txtStation.Text.Trim();
 
-            if (string.IsNullOrWhiteSpace(geminiKey))
+            bool useGeminiAI = _chkGeminiAI.Checked;
+            if (useGeminiAI && string.IsNullOrWhiteSpace(geminiKey))
             {
-                MessageBox.Show(this, "Вставьте бесплатный Google Gemini API Key (нажмите «Получить ↗» рядом с полем).",
-                    "Нужен ключ Google", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, "Вы включили уникальные ИИ-диалоги через Google Gemini — вставьте ключ Google (в РФ нужен VPN) или снимите галочку, чтобы радио работало без Google-ключа и без VPN.",
+                    "Нужен ключ Google (или снимите галочку)", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            string voiceMode = _rbGemini.Checked ? "gemini_default" : (_rbCustom.Checked ? "custom" : "preset_anton_nastya");
+            string voiceMode = _rbFreeEdge.Checked ? "edge_free" : (_rbCustom.Checked ? "custom" : "preset_anton_nastya");
+            if ((voiceMode == "preset_anton_nastya" || voiceMode == "custom") && string.IsNullOrWhiteSpace(fishKey))
+            {
+                var r = MessageBox.Show(this,
+                    "Ключ Fish Audio не указан — радио автоматически будет использовать бесплатные русские голоса Microsoft Edge (без ключей и без VPN).\n\nПродолжить установку?",
+                    "Fish Audio ключ не указан", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                if (r != DialogResult.Yes) return;
+                voiceMode = "edge_free";
+            }
             bool cohostEnabled = _chkCohost.Checked;
             string hostA = _rbCustom.Checked && !string.IsNullOrWhiteSpace(_txtHostAName.Text) ? _txtHostAName.Text.Trim() : "Настя";
             string hostB = _rbCustom.Checked && !string.IsNullOrWhiteSpace(_txtHostBName.Text) ? _txtHostBName.Text.Trim() : "Антон";
@@ -537,44 +590,11 @@ namespace RusskiyViceCitySetup
                     // 0. If standalone single-EXE installer, extract embedded payload.zip into _rootDir
                     if (_isStandalone)
                     {
-                        using (var resStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"))
-                        {
-                            if (resStream == null) throw new InvalidOperationException("Встроенный архив не найден.");
-                            string tmpZip = Path.Combine(Path.GetTempPath(), "rvc_payload_" + Guid.NewGuid().ToString("N") + ".zip");
-                            try
-                            {
-                                using (var fs = File.Create(tmpZip)) resStream.CopyTo(fs);
-                                Directory.CreateDirectory(_rootDir);
-                                using (var archive = ZipFile.OpenRead(tmpZip))
-                                {
-                                    foreach (var entry in archive.Entries)
-                                    {
-                                        string rel = entry.FullName.Replace('/', '\\');
-                                        int slash = rel.IndexOf('\\');
-                                        if (slash >= 0) rel = rel.Substring(slash + 1);
-                                        if (string.IsNullOrEmpty(rel)) continue;
-                                        string dest = Path.Combine(_rootDir, rel);
-                                        if (entry.FullName.EndsWith("/"))
-                                        {
-                                            Directory.CreateDirectory(dest);
-                                        }
-                                        else
-                                        {
-                                            Directory.CreateDirectory(Path.GetDirectoryName(dest));
-                                            entry.ExtractToFile(dest, true);
-                                        }
-                                    }
-                                }
-                            }
-                            finally
-                            {
-                                try { if (File.Exists(tmpZip)) File.Delete(tmpZip); } catch { }
-                            }
-                        }
+                        ExtractEmbeddedPayload(_rootDir);
                         BeginInvoke((Action)(() =>
                         {
                             _progress.Value = 55;
-                            _lblStatus.Text = "Устанавливаю скрипты радио в выбранные сборки GTA VI...";
+                            _lblStatus.Text = "Устанавливаю VISE, плагины и скрипты радио в выбранные сборки GTA VI...";
                         }));
                     }
 
@@ -663,9 +683,10 @@ namespace RusskiyViceCitySetup
                     {
                         "MUSIC_SOURCE=" + musicSource,
                         "VOICE_MODE=" + voiceMode,
+                        "USE_GEMINI_AI=" + (useGeminiAI ? "1" : "0"),
                         "COHOST_ENABLED=" + (cohostEnabled ? "1" : "0"),
-                        "GEMINI_API_KEY=" + geminiKey,
-                        "FISH_API_KEY=" + (voiceMode == "gemini_default" ? "" : fishKey),
+                        "GEMINI_API_KEY=" + (useGeminiAI ? geminiKey : ""),
+                        "FISH_API_KEY=" + (voiceMode == "edge_free" ? "" : fishKey),
                         "FISH_VOICE_HOST_A=",
                         "FISH_VOICE_HOST_B=",
                         "VISE_LOG_PATH=" + viseLog,
@@ -757,7 +778,7 @@ namespace RusskiyViceCitySetup
             // B) Check Python runtime & test importing all required packages
             string pyExe = Path.Combine(_radioDir, @"runtime\python.exe");
             string venvPy = Path.Combine(_radioDir, @".venv\Scripts\python.exe");
-            string testCmd = "-c \"import numpy, aiohttp, soundfile, pycaw, dotenv; import winrt.windows.media.control; import vice_radio_engine, radio_companion\"";
+            string testCmd = "-c \"import numpy, aiohttp, soundfile, pycaw, dotenv, edge_tts; import winrt.windows.media.control; import vice_radio_engine, radio_companion\"";
 
             bool ok = (File.Exists(pyExe) && RunHidden(pyExe, testCmd, 30000, _radioDir) == 0) ||
                       (File.Exists(venvPy) && RunHidden(venvPy, testCmd, 30000, _radioDir) == 0);
@@ -850,6 +871,93 @@ namespace RusskiyViceCitySetup
             foreach (var c in candidates)
                 if (File.Exists(c)) return c;
             return null;
+        }
+
+        private static void ExtractEmbeddedPayload(string targetRoot)
+        {
+            using (var resStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload.zip"))
+            {
+                if (resStream == null) throw new InvalidOperationException("Встроенный архив не найден.");
+                string tmpZip = Path.Combine(Path.GetTempPath(), "rvc_payload_" + Guid.NewGuid().ToString("N") + ".zip");
+                try
+                {
+                    using (var fs = File.Create(tmpZip)) resStream.CopyTo(fs);
+                    Directory.CreateDirectory(targetRoot);
+                    using (var archive = ZipFile.OpenRead(tmpZip))
+                    {
+                        foreach (var entry in archive.Entries)
+                        {
+                            string norm = (entry.FullName ?? "").Replace('\\', '/').TrimStart('/');
+                            if (string.IsNullOrEmpty(norm)) continue;
+
+                            // Strip top-level wrapper folder (e.g. "GTA6-Russkiy-Vice-City-v1.5/")
+                            int slash = norm.IndexOf('/');
+                            string rel = slash >= 0 ? norm.Substring(slash + 1) : norm;
+                            if (string.IsNullOrEmpty(rel)) continue;
+
+                            bool isDir = norm.EndsWith("/") || string.IsNullOrEmpty(entry.Name);
+                            string dest = Path.GetFullPath(Path.Combine(targetRoot, rel.Replace('/', '\\')));
+
+                            if (isDir)
+                            {
+                                Directory.CreateDirectory(dest);
+                            }
+                            else
+                            {
+                                string parentDir = Path.GetDirectoryName(dest);
+                                if (!string.IsNullOrEmpty(parentDir))
+                                    Directory.CreateDirectory(parentDir);
+                                entry.ExtractToFile(dest, true);
+                            }
+                        }
+                    }
+                }
+                finally
+                {
+                    try { if (File.Exists(tmpZip)) File.Delete(tmpZip); } catch { }
+                }
+            }
+        }
+
+        public void RunSelfTest(string testRoot)
+        {
+            string installDir = Path.Combine(testRoot, "installed_app");
+            string mockGameDir = Path.Combine(testRoot, "mock_vodka");
+            string mockScripts = Path.Combine(mockGameDir, "scripts");
+            Directory.CreateDirectory(mockGameDir);
+            Directory.CreateDirectory(mockScripts);
+
+            // 1. Test full embedded payload extraction
+            ExtractEmbeddedPayload(installDir);
+
+            // 2. Test VISE + radio plugins + Luau scripts install into mock VODKA build
+            CopyDirectoryMerge(Path.Combine(installDir, "vise_bundle"), mockGameDir, overwriteExistingConfig: false);
+            CopyDirectoryMerge(Path.Combine(installDir, "radio_plugins"), Path.Combine(mockGameDir, "plugins"), overwriteExistingConfig: false);
+            File.Copy(Path.Combine(installDir, @"scripts\vicefm.luau"), Path.Combine(mockScripts, "vicefm.luau"), true);
+            File.Copy(Path.Combine(installDir, @"scripts\vi_radio_icon.luau"), Path.Combine(mockScripts, "vi_radio_icon.luau"), true);
+            File.Copy(Path.Combine(installDir, @"scripts\vi_radio_sunset.png"), Path.Combine(mockScripts, "vi_radio_sunset.png"), true);
+            File.Copy(Path.Combine(installDir, @"config\gta6_mods_config.json"), Path.Combine(mockScripts, "gta6_mods_config.json"), true);
+
+            // 3. Test Python + all libs + edge_tts + radio_companion + vice_radio_engine
+            string pyExe = Path.Combine(installDir, @"radio\runtime\python.exe");
+            int rc = RunHidden(pyExe, "-c \"import numpy, aiohttp, soundfile, pycaw, dotenv, edge_tts; import winrt.windows.media.control; import vice_radio_engine, radio_companion\"", 30000, Path.Combine(installDir, "radio"));
+            if (rc != 0) throw new InvalidOperationException("SelfTest Python check failed with rc=" + rc);
+
+            // 4. Verify all critical files exist
+            foreach (var f in new[]
+            {
+                Path.Combine(installDir, "RusskiyViceCity-Radio.exe"),
+                Path.Combine(mockGameDir, "vise_core.dll"),
+                Path.Combine(mockGameDir, "xinput1_4.dll"),
+                Path.Combine(mockGameDir, @"plugins\vise-luau.asi"),
+                Path.Combine(mockGameDir, @"plugins\yandex_radio.asi"),
+                Path.Combine(mockScripts, "vicefm.luau"),
+                Path.Combine(mockScripts, "vi_radio_sunset.png")
+            })
+            {
+                if (!File.Exists(f)) throw new InvalidOperationException("SelfTest missing: " + f);
+            }
+            File.WriteAllText(Path.Combine(testRoot, "SELFTEST_OK.txt"), "ALL CHECKS PASSED");
         }
 
         private static void CopyDirectoryMerge(string srcDir, string dstDir, bool overwriteExistingConfig)

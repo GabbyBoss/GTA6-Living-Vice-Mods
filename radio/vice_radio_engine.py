@@ -454,14 +454,43 @@ async def _synth_gemini(turns: List[Tuple[str, str]]) -> Tuple[np.ndarray, int]:
     raise RuntimeError('Gemini TTS unavailable')
 
 
+async def _synth_edge(turns: List[Tuple[str, str]]) -> Tuple[np.ndarray, int]:
+    """Free Russian neural TTS via Microsoft Edge-TTS (works in Russia with NO API key and NO VPN)."""
+    import edge_tts
+    voices = {'host_a': 'ru-RU-SvetlanaNeural', 'host_b': 'ru-RU-DmitryNeural'}
+    wavs = []
+    for sp, txt in turns:
+        comm = edge_tts.Communicate(txt, voices.get(sp, 'ru-RU-SvetlanaNeural'), rate='+4%')
+        buf = bytearray()
+        async for chunk in comm.stream():
+            if chunk.get('type') == 'audio':
+                buf.extend(chunk['data'])
+        if not buf:
+            raise RuntimeError('edge-tts returned empty audio')
+        # Decode MP3 bytes via soundfile (libsndfile >= 1.1 supports MP3 natively)
+        x = await asyncio.to_thread(_decode_audio, bytes(buf), TARGET_SR)
+        wavs.append(x)
+    if len(wavs) == 1:
+        return (await asyncio.to_thread(_master_stereo, wavs[0], TARGET_SR), TARGET_SR)
+    sp_mapped = ['nastya' if sp == 'host_a' else 'anton' for sp, _ in turns]
+    y = await asyncio.to_thread(radio_fx.master_dialogue, wavs, sp_mapped, [t for _, t in turns], TARGET_SR, FM_PRESET)
+    return (y, TARGET_SR)
+
+
 async def synthesize(turns: List[Tuple[str, str]]) -> Tuple[np.ndarray, int]:
     mode = os.getenv('VOICE_MODE', 'preset_anton_nastya').strip().lower()
-    if mode != 'gemini_default' and os.getenv('FISH_API_KEY', '').strip():
+    use_gemini = os.getenv('USE_GEMINI_AI', '0').strip().lower() not in ('0', 'false', 'no', 'off')
+    if mode in ('preset_anton_nastya', 'custom') and os.getenv('FISH_API_KEY', '').strip():
         try:
             return await _synth_fish(turns)
         except Exception as e:
-            logging.warning('Fish TTS unavailable (%s), falling back to Gemini TTS', e)
-    return await _synth_gemini(turns)
+            logging.warning('Fish TTS unavailable (%s), falling back', e)
+    if mode == 'gemini_default' or (use_gemini and os.getenv('GEMINI_API_KEY', '').strip()):
+        try:
+            return await _synth_gemini(turns)
+        except Exception as e:
+            logging.warning('Gemini TTS unavailable (%s), falling back to Edge-TTS', e)
+    return await _synth_edge(turns)
 
 
 async def make_break(key: str, vise_log_path: Optional[Path] = None, force: bool = False) -> Optional[Tuple[np.ndarray, int]]:
