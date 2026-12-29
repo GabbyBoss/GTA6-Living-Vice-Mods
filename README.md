@@ -12,8 +12,11 @@
 
 ### Примеры озвучки с музыкальными переходами (как звучит в игре)
 
-- 🎧 **[Пример 1: Соло-ведущий + плавное приглушение музыки (27 сек, MP3)](https://raw.githubusercontent.com/GabbyBoss/GTA6-Living-Vice-Mods/main/assets/demos/demo_01_solo_music_transition.mp3)**
-- 🎧 **[Пример 2: Дуэт с соведущей + переход к музыке (43 сек, MP3)](https://raw.githubusercontent.com/GabbyBoss/GTA6-Living-Vice-Mods/main/assets/demos/demo_02_duet_music_transition.mp3)**
+| Режим | Нужен ли VPN / ключи | Послушать пример (MP3 с музыкой) |
+|---|---|---|
+| **1. Бесплатные голоса (Microsoft Edge)** | **Нет** (вообще без ключей и без VPN) | 🎧 [Слушать пример — без Google и без VPN](https://raw.githubusercontent.com/GabbyBoss/GTA6-Living-Vice-Mods/main/assets/demos/demo_02_free_edge_no_vpn_music.mp3) |
+| **2. Готовые живые голоса (Fish Audio)** | **Без VPN** (бесплатный ключ Fish Audio) | 🎧 [Слушать пример — готовые голоса + переход музыки](https://raw.githubusercontent.com/GabbyBoss/GTA6-Living-Vice-Mods/main/assets/demos/demo_01_builtin_voices_music.mp3) |
+| **3. Уникальный ИИ-диалог (с Google Gemini)** | **В РФ нужен VPN** (опциональная галочка) | 🎧 [Слушать пример — живой ИИ-диалог + переход музыки](https://raw.githubusercontent.com/GabbyBoss/GTA6-Living-Vice-Mods/main/assets/demos/demo_03_google_ai_dialogue_music.mp3) |
 
 ### Окно установщика
 
