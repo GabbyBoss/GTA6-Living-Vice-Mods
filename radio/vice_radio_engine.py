@@ -466,7 +466,13 @@ async def _synth_edge(turns: List[Tuple[str, str]]) -> Tuple[np.ndarray, int]:
         for attempt in range(3):
             buf.clear()
             try:
-                comm = edge_tts.Communicate(clean_txt, voices.get(sp, 'ru-RU-SvetlanaNeural'), rate='+4%')
+                comm = edge_tts.Communicate(
+                    clean_txt,
+                    voices.get(sp, 'ru-RU-SvetlanaNeural'),
+                    rate='+4%',
+                    connect_timeout=8,
+                    receive_timeout=12,
+                )
                 async for chunk in comm.stream():
                     if chunk.get('type') == 'audio':
                         buf.extend(chunk['data'])
