@@ -1,48 +1,121 @@
+<div align="center">
+
 # Русский Вайс-Сити — Живое ИИ-радио для GTA VI
 
-![Русский Вайс-Сити — Живое ИИ-радио для GTA VI](assets/cover_ru_v2.jpg)
+**Русские ведущие, новости Вайс-Сити, погода и плавные музыкальные переходы поверх вашего плейлиста**
 
-> ### [Скачать установщик — RusskiyViceCity-v1.5-Installer.exe (37 МБ)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.5.0/RusskiyViceCity-v1.5-Installer.exe)
+[![Release](https://img.shields.io/badge/release-v1.5.0-ff2e88?style=flat-square)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/tag/v1.5.0)
+[![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-00b8d4?style=flat-square)](#требования-и-совместимость)
+[![GPU Load](https://img.shields.io/badge/GPU%20load-0%25-2ecc71?style=flat-square)](#что-услышит-игрок)
+[![License](https://img.shields.io/badge/license-MIT-6c757d?style=flat-square)](LICENSE)
 
-Мод добавляет живых русских ведущих на радио в GTA VI поверх вашей обычной музыки. Работает с **Яндекс Музыкой, Spotify, VK Музыкой, YouTube Music, Apple Music, SoundCloud, AIMP** и вообще с любым плеером или браузером на Windows.
+[Что это за мод](#что-услышит-игрок) · [Примеры озвучки](#примеры-озвучки) · [Установка](#установка) · [Удаление](#удаление) · [Совместимость](#требования-и-совместимость) · [Changelog](CHANGELOG.md) · [English](#english-summary)
 
-### Как это работает в игре
+<br>
 
-Включаете свой плейлист как обычно, а раз в 2–5 треков (не после каждой песни, чтобы не мешало) музыка плавно приглушается и в эфир выходят ведущие. Они называют именно тот трек, который сейчас играет, реагируют на погоду и время суток в игре, иногда зачитывают короткие новости Вайс-Сити от Weazel News или рекламу eCola, Sprunk и Burger Shot. Видеокарту мод не грузит вообще — FPS в игре не падает.
+<img src="assets/cover_ru_v2.jpg" alt="Промо-обложка мода Русский Вайс-Сити" width="820">
 
-### Примеры озвучки с музыкальными переходами (как звучит в игре)
+*Промо-арт проекта (не игровой скриншот). Реальное окно установщика показано ниже.*
 
-| Режим | Нужен ли VPN / ключи | Послушать пример (MP3 с музыкой) |
-|---|---|---|
-| **1. Бесплатные голоса (Microsoft Edge)** | **Нет** (вообще без ключей и без VPN) | 🎧 [Слушать пример — без Google и без VPN](https://raw.githubusercontent.com/GabbyBoss/GTA6-Living-Vice-Mods/main/assets/demos/demo_02_free_edge_no_vpn_music.mp3) |
-| **2. Готовые живые голоса (Fish Audio)** | **Без VPN** (бесплатный ключ Fish Audio) | 🎧 [Слушать пример — готовые голоса + переход музыки](https://raw.githubusercontent.com/GabbyBoss/GTA6-Living-Vice-Mods/main/assets/demos/demo_01_builtin_voices_music.mp3) |
-| **3. Уникальный ИИ-диалог (с Google Gemini)** | **В РФ нужен VPN** (опциональная галочка) | 🎧 [Слушать пример — живой ИИ-диалог + переход музыки](https://raw.githubusercontent.com/GabbyBoss/GTA6-Living-Vice-Mods/main/assets/demos/demo_03_google_ai_dialogue_music.mp3) |
+<br>
 
-### Окно установщика
+### [Скачать установщик — RusskiyViceCity-v1.5-Installer.exe (36.7 МБ)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.5.0/RusskiyViceCity-v1.5-Installer.exe)
 
-![Окно установщика Русский Вайс-Сити v1.5](assets/installer_gui.png)
+<sub>Актуальная версия: **v1.5.0** · Всё внутри одного `.exe` · Работает в РФ без VPN и без API-ключей</sub>
 
-### Что можно настроить прямо в установщике
-
-- **Источник музыки:** автоопределение любого плеера или конкретный сервис (Яндекс Музыка, Spotify, браузер и т.д.).
-- **Формат эфира и имена:** один ведущий (соло) или дуэт с соведущей, плюс можно задать **любые имена ведущему и соведущей** прямо в окне установщика.
-- **Голоса (работают в РФ без VPN!):**
-  1. **Готовые живые голоса ведущих** — уже вшиты в установщик (нужен бесплатный ключ [Fish Audio](https://fish.audio/app/api-keys/), в РФ работает без VPN).
-  2. **Свои голоса** — выберите запись на 10–30 секунд (`.wav` / `.flac`), и радио заговорит вашим голосом или голосом друзей *(ключ Fish Audio, без VPN)*.
-  3. **Бесплатные русские голоса вообще без ключей и без VPN** — встроенный Microsoft Edge, запускается сразу в 1 клик!
-- **Уникальные ИИ-диалоги через Google Gemini (опциональная галочка):** если включить, ведущие будут генерировать уникальные диалоги на лету *(внимание: в РФ для получения и работы ключа Google AI Studio нужен VPN; если галочку не ставить, радио отлично работает без VPN и без ключа Google)*.
-
-### Установка (2 клика, всё внутри одного `.exe`)
-
-1. Скачайте и запустите [`RusskiyViceCity-v1.5-Installer.exe`](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.5.0/RusskiyViceCity-v1.5-Installer.exe). Ничего заранее ставить не нужно — внутри уже есть **VISE 0.9.5**, все нужные **ASI-плагины**, иконка станции, портативный Python и все библиотеки. Установщик сам найдёт вашу сборку GTA VI (**VODKA**, **Vodka Continued**, **Tequila**, **Americas**, **Suite Hub** и любые сборки с VISE), проверит все компоненты и создаст ярлык запуска (`RusskiyViceCity-Radio.exe`) на рабочем столе.
-2. Выберите голоса, источник музыки и формат (соло / с соведущей). При желании вставьте бесплатный ключ Fish Audio (или Google Gemini с VPN).
-3. Включите музыку в любимом плеере, запустите ярлык радио с рабочего стола и заходите в игру.
-
-### Что исправлено в v1.5
-- Исправлена ошибка «не удаётся найти часть пути» при распаковке на части систем Windows.
-- Исправлено подключение к процессу игры: теперь `tequila-launcher.exe` и `vodka-continued-launcher.exe` игнорируются, радио цепляется строго к самой игре + добавлен живой вывод статуса в консоли.
-- Работает в РФ без VPN и даже вообще без API-ключей (добавлен бесплатный движок Microsoft Edge-TTS + опциональная галочка Google Gemini с предупреждением про VPN).
+</div>
 
 ---
 
-Весь исходный код мода и обоих `.exe` открыт в этом репозитории ([`installer/SetupGUI.cs`](installer/SetupGUI.cs), [`installer/RadioLauncher.cs`](installer/RadioLauncher.cs), [MIT License](LICENSE)).
+## Что услышит игрок
+
+Мод добавляет живых русских ведущих в радиовещание GTA VI поверх вашей обычной музыки — работает с **Яндекс Музыкой, Spotify, VK Музыкой, YouTube Music, Apple Music, SoundCloud, AIMP, foobar2000, VLC** и любым браузером на Windows.
+
+- **Спокойный FM-ритм (~85% музыки):** ведущие выходят в эфир раз в 2–5 треков, не перебивая каждую песню.
+- **Плавное приглушение музыки (ducking):** перед репликой громкость вашего плеера мягко снижается, а после окончания фразы возвращается обратно.
+- **Объявление реальных треков:** ведущие называют именно ту песню и исполнителя, которые сейчас играют в плеере.
+- **Контекст игрового мира:** при наличии телеметрии `vise.log` ведущие учитывают текущую погоду (солнце, дождь, ливень, ветер) и игровое время в Вайс-Сити.
+- **Только вселенная GTA VI:** короткие сводки *Weazel News* и реклама игровых брендов (*eCola, Sprunk, Burger Shot, Cluckin' Bell, Ammu-Nation*) со встроенным фильтром лора и защитой от повторов.
+- **0% нагрузки на видеокарту:** весь звук и мастеринг работают на CPU, FPS в игре не снижается. При потере интернета музыка продолжает играть без сбоев.
+
+---
+
+## Примеры озвучки
+
+В примерах ниже слышен реальный радио-переход: **Трек A → плавное затухание под ведущего → вступает Трек B**.
+
+| Режим голосов | Нужен ли VPN / API-ключ | Аудио-пример (MP3) |
+|---|---|---|
+| **Бесплатные голоса (Microsoft Edge)** | **Нет** — без ключей и без VPN | [Слушать пример (Edge-TTS + музыка)](https://raw.githubusercontent.com/GabbyBoss/GTA6-Living-Vice-Mods/main/assets/demos/demo_02_free_edge_no_vpn_music.mp3) |
+| **Готовые живые голоса (Fish Audio)** | **Без VPN** — бесплатный ключ Fish Audio | [Слушать пример (Fish Audio + объявление трека)](https://raw.githubusercontent.com/GabbyBoss/GTA6-Living-Vice-Mods/main/assets/demos/demo_01_builtin_voices_music.mp3) |
+| **Уникальные ИИ-диалоги (Google Gemini + Fish Audio)** | **В РФ нужен VPN** (опционально) | [Слушать пример (ИИ-подводка + переход)](https://raw.githubusercontent.com/GabbyBoss/GTA6-Living-Vice-Mods/main/assets/demos/demo_03_google_ai_dialogue_music.mp3) |
+
+---
+
+## Окно установщика и настройки
+
+<div align="center">
+  <img src="assets/installer_gui.png" alt="Реальный скриншот окна установщика RusskiyViceCity-v1.5-Installer.exe" width="540">
+</div>
+
+Прямо в окне установщика настраиваются:
+- **Папка со сборкой GTA VI** — автоматический поиск всех установленных сборок (или ручной выбор через «Добавить папку...»).
+- **Режим голосов:**
+  1. **Готовые живые голоса ведущих** — эталоны уже вшиты в установщик (бесплатный ключ [Fish Audio](https://fish.audio/app/api-keys/), работает в РФ без VPN).
+  2. **Свои голоса** — выберите 1–2 записи по 10–30 секунд в `.wav` или `.flac`, и радио заговорит вашим голосом или голосом друзей *(ключ Fish Audio, без VPN)*.
+  3. **Бесплатные русские голоса Microsoft Edge** — запуск сразу, без ключей и без VPN.
+- **Формат эфира и имена:** один ведущий (соло) или дуэт с соведущей, плюс любые имена ведущему и соведущей.
+- **Уникальные ИИ-диалоги через Google Gemini:** отдельная опциональная галочка *(в РФ для получения и работы ключа [Google AI Studio](https://aistudio.google.com/apikey) нужен VPN; без галочки мод полноценно работает без VPN)*.
+- **Источник музыки:** автоопределение любого активного плеера Windows или привязка к конкретному сервису.
+
+---
+
+## Установка
+
+1. Скачайте [**RusskiyViceCity-v1.5-Installer.exe**](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.5.0/RusskiyViceCity-v1.5-Installer.exe) (36.7 МБ) и запустите его.
+2. Отметьте нужную сборку GTA VI, выберите голоса, имена, формат эфира и источник музыки.
+   - Ничего заранее устанавливать не нужно: установщик сам проверит и при необходимости установит **VISE 0.9.5 (MIT)**, игровые ASI-плагины радиостанции, иконку станции, Microsoft Visual C++ x64, портативный Python 3.11 и все библиотеки.
+   - Все существующие файлы в папке игры сохраняются с резервной копией `.bak`, ваши `vise.ini` и `yandex_radio.toml` не перезаписываются.
+   - API-ключи (если вы их указали) сохраняются **только локально** на вашем ПК в `%LOCALAPPDATA%\RusskiyViceCityRadio\radio\.env`.
+3. Включите плейлист в любимом плеере, запустите ярлык **«Русский Вайс-Сити — Радио (GTA VI)»** (`RusskiyViceCity-Radio.exe`) на рабочем столе и заходите в GTA VI.
+
+---
+
+## Удаление
+
+Чтобы полностью удалить мод:
+1. Удалите папку `%LOCALAPPDATA%\RusskiyViceCityRadio` и ярлык **«Русский Вайс-Сити — Радио (GTA VI)»** с рабочего стола.
+2. В папке `scripts` вашей сборки GTA VI удалите файлы `vicefm.luau`, `vi_radio_icon.luau`, `vi_radio_sunset.png`, `gta6_mods_config.json` (при наличии `.bak`-копий можно вернуть их обратно).
+
+---
+
+## Требования и совместимость
+
+| Параметр | Поддержка |
+|---|---|
+| **ОС** | Windows 10 / 11 (64-bit) |
+| **Сборки GTA VI (VISE)** | VODKA (любые версии), Vodka Continued, Tequila, Americas, Suite Hub |
+| **Источники музыки** | Яндекс Музыка, Spotify, VK Музыка, YouTube Music, Apple Music, SoundCloud, AIMP, foobar2000, VLC, браузеры (через Windows SMTC) |
+| **Зависимости** | Всё встроено в установщик (портативный Python 3.11, библиотеки, VISE 0.9.5, ASI-плагины) |
+| **Исходный код** | Полностью открыт: [`installer/SetupGUI.cs`](installer/SetupGUI.cs), [`installer/RadioLauncher.cs`](installer/RadioLauncher.cs), [`radio/`](radio/) |
+
+---
+
+## Публикации и ссылки
+
+- **GitHub Releases (актуальная версия и архив релизов):** [Releases](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases)
+- **История изменений:** [CHANGELOG.md](CHANGELOG.md)
+- **PlayGround.ru:** [Страница мода на PlayGround.ru](https://www.playground.ru/gta_6/file/gta_6_russkij_vajs_siti_zhivye_ii_veduschie_dlya_yandeks_muzyki_spotify_vk_youtube_music_exe-1903880)
+- **Сообщить об ошибке / предложить идею:** [GitHub Issues](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/issues)
+
+---
+
+## English Summary
+
+**Russkiy Vice City** is an open-source live Russian AI radio companion for **GTA VI (VISE / VODKA / Vodka Continued / Tequila / Americas / Suite Hub)** on Windows 10/11 x64.
+
+- Works alongside **any Windows music player** (Spotify, Yandex Music, YouTube Music, Apple Music, VK Music, SoundCloud, AIMP, browsers) via Windows SMTC with smooth cosine audio ducking and **0% GPU overhead**.
+- Announces the actual playing track & artist every 2–5 songs, reacts to in-game Vice City weather and time (`vise.log`), and mixes in GTA-universe *Weazel News* bulletins and commercials.
+- **Single-file Windows GUI installer** (`RusskiyViceCity-v1.5-Installer.exe`, 36.7 MB) bundles portable Python 3.11, all dependencies, MIT-licensed VISE 0.9.5 core, and radio plugins. Supports free no-key **Microsoft Edge-TTS**, **Fish Audio** (built-in or custom `.wav`/`.flac` voice cloning), solo/duet toggle, customizable host names, and optional **Google Gemini** AI dialogues.
+
+Licensed under the [MIT License](LICENSE).
