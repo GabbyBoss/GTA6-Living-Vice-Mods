@@ -245,6 +245,26 @@ GTA_NEWS = [
 ]
 
 
+DUO_BANTER = [
+    (
+        'В Вайс-Сити сейчас отличное настроение, правда, {hb}?',
+        'Абсолютно, {ha}! Не будем тянуть — дальше в эфире {a}, «{t}».',
+    ),
+    (
+        '{hb}, как тебе этот вайб? Идеально для поездки по Оушен-Драйв!',
+        'Согласен, {ha}! С вами «{st}» — включаем {a}, «{t}».',
+    ),
+    (
+        'Вы слушаете «{st}», в студии {ha} и {hb}. Пора добавить громкости!',
+        'Да, {ha}, погнали — дальше звучит {a}, «{t}».',
+    ),
+    (
+        'Ну что, {hb}, ещё пару треков без перерыва?',
+        'Легко, {ha}! На волне «{st}» — {a}, «{t}».',
+    ),
+]
+
+
 def _decide_break(env: dict, force: bool = False) -> dict:
     now = time.time()
     pacing = RADIO_CFG.get('pacing', {})
@@ -275,10 +295,10 @@ def _decide_break(env: dict, force: bool = False) -> dict:
     if now - float(recent.get('last_ad_ts', 0)) >= ad_cd and last_k != 'ad':
         pool.append(('ad', 8))
     cohost = os.getenv('COHOST_ENABLED', '1').strip().lower() not in ('0', 'false', 'no', 'off')
-    if cohost and os.getenv('GEMINI_API_KEY') and last_k != 'duo_quick':
-        pool.append(('duo_quick', 12))
-    if cohost and os.getenv('GEMINI_API_KEY') and now - float(recent.get('last_long_ts', 0)) >= long_cd and last_k != 'long_dialogue':
-        pool.append(('long_dialogue', 3))
+    if cohost and last_k != 'duo_quick':
+        pool.append(('duo_quick', 16))
+    if cohost and os.getenv('USE_GEMINI_AI', '0').strip().lower() not in ('0', 'false', 'no', 'off') and os.getenv('GEMINI_API_KEY') and now - float(recent.get('last_long_ts', 0)) >= long_cd and last_k != 'long_dialogue':
+        pool.append(('long_dialogue', 4))
 
     r = random.uniform(0, sum(w for _, w in pool))
     acc = 0.0
@@ -520,10 +540,26 @@ async def make_break(key: str, vise_log_path: Optional[Path] = None, force: bool
         return None
 
     sp = _pick_host()
+    ha = os.getenv('HOST_A_NAME', HOST_A_NAME).strip() or 'Настя'
+    hb = os.getenv('HOST_B_NAME', HOST_B_NAME).strip() or 'Антон'
+    st = os.getenv('STATION_NAME', STATION_NAME).strip() or 'Русский Вайс-Сити'
+    cohost = os.getenv('COHOST_ENABLED', '1').strip().lower() not in ('0', 'false', 'no', 'off')
+
+    if kind in ('duo_quick', 'long_dialogue') and cohost:
+        p1, p2 = choose('duo', DUO_BANTER)
+        t1 = p1.format(st=st, ha=ha, hb=hb, a=artist or 'отличный трек', t=title)
+        t2 = p2.format(st=st, ha=ha, hb=hb, a=artist or 'отличный трек', t=title)
+        t1, _ = lore.sanitize_gta_lore(t1, exempt_phrases=(title, artist, ha, hb))
+        t2, _ = lore.sanitize_gta_lore(t2, exempt_phrases=(title, artist, ha, hb))
+        clip = await synthesize([('host_a', t1), ('host_b', t2)])
+        recent['recent_texts'] = (recent.get('recent_texts', []) + [t1 + ' ' + t2])[-24:]
+        commit()
+        return clip
+
     if kind == 'ultra_short':
-        txt = choose('ultra', ULTRA_SHORT_SOLO).format(st=STATION_NAME, a=artist or 'отличный трек', t=title)
+        txt = choose('ultra', ULTRA_SHORT_SOLO).format(st=st, a=artist or 'отличный трек', t=title)
     elif kind == 'jingle':
-        txt = choose('jingle', JINGLE_LINES).format(st=STATION_NAME)
+        txt = choose('jingle', JINGLE_LINES).format(st=st)
     elif kind == 'weather':
         if env.get('rain', 0) >= 25:
             txt = f'В Вайс-Сити сейчас дождь и мокрые дороги, будьте аккуратнее за рулём. А дальше — {artist}, «{title}».'
@@ -537,9 +573,9 @@ async def make_break(key: str, vise_log_path: Optional[Path] = None, force: bool
         cands = [a for a in GTA_COMMERCIALS if not lore.is_semantically_repetitive(a, recent.get('recent_texts', []))]
         txt = choose('ad', cands or GTA_COMMERCIALS)
     else:
-        txt = choose('ultra', ULTRA_SHORT_SOLO).format(st=STATION_NAME, a=artist or 'отличный трек', t=title)
+        txt = choose('ultra', ULTRA_SHORT_SOLO).format(st=st, a=artist or 'отличный трек', t=title)
 
-    txt, _ = lore.sanitize_gta_lore(txt, exempt_phrases=(title, artist))
+    txt, _ = lore.sanitize_gta_lore(txt, exempt_phrases=(title, artist, ha, hb))
     clip = await synthesize([(sp, txt)])
     recent['recent_texts'] = (recent.get('recent_texts', []) + [txt])[-24:]
     commit()
