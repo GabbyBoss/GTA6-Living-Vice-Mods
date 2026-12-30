@@ -39,9 +39,11 @@ load_dotenv(RADIO_DIR / '.env')
 TARGET_EXES = (
     'vodka.exe', 'vodka-continued.exe', 'tequila.exe',
     'americas.exe', 'gta6.exe', 'gtavi.exe', 'recomp.exe',
+    'game_scarlett_master.exe',
 )
-TARGET_EXE_KEYWORDS = ('vodka', 'tequila', 'americas', 'gta6', 'gtavi')
+TARGET_EXE_KEYWORDS = ('vodka', 'tequila', 'americas', 'gta6', 'gtavi', 'scarlett')
 EXCLUDED_EXE_KEYWORDS = ('launcher', 'setup', 'installer', 'updater', 'crash', 'unins', 'radio')
+GAME_WINDOW_KEYWORDS = ('vodka', 'americas', 'gta vi', 'gta 6', 'grand theft auto', 'tequila', 'scarlett')
 DUCK_DEPTH = 0.34
 
 K = ct.WinDLL('kernel32', use_last_error=True)
@@ -62,10 +64,11 @@ def _is_game_exe(name_lower: str) -> bool:
     return name_lower.endswith('.exe') and any(kw in name_lower for kw in TARGET_EXE_KEYWORDS)
 
 
-def find_game_process() -> Optional[Tuple[int, Path]]:
+def find_game_processes() -> list[Tuple[int, Path]]:
     ids = (ct.c_ulong * 4096)()
     nb = ct.c_ulong()
     ct.windll.psapi.EnumProcesses(ids, ct.sizeof(ids), ct.byref(nb))
+    found: list[Tuple[int, Path]] = []
     for pid in ids[: nb.value // 4]:
         h = ct.c_void_p(K.OpenProcess(0x1000, 0, pid))
         if not h:
@@ -76,28 +79,55 @@ def find_game_process() -> Optional[Tuple[int, Path]]:
             if K.QueryFullProcessImageNameW(h, 0, buf, ct.byref(sz)):
                 p = Path(buf.value)
                 if _is_game_exe(p.name.lower()):
-                    return int(pid), p
+                    found.append((int(pid), p))
         finally:
             K.CloseHandle(h)
-    return None
+    return found
 
 
-def is_foreground(pid: int) -> bool:
+def find_game_process() -> Optional[Tuple[int, Path]]:
+    procs = find_game_processes()
+    return procs[0] if procs else None
+
+
+def is_foreground(pid: int, extra_pids: Optional[set[int]] = None) -> bool:
+    hwnd = ct.c_void_p(U.GetForegroundWindow())
+    if not hwnd:
+        return False
     x = ct.c_ulong()
-    U.GetWindowThreadProcessId(ct.c_void_p(U.GetForegroundWindow()), ct.byref(x))
-    return x.value == pid
+    U.GetWindowThreadProcessId(hwnd, ct.byref(x))
+    if x.value == pid or (extra_pids and x.value in extra_pids):
+        return True
+    try:
+        tbuf = ct.create_unicode_buffer(256)
+        if U.GetWindowTextW(hwnd, tbuf, 256) > 0:
+            title_l = tbuf.value.lower()
+            if any(kw in title_l for kw in GAME_WINDOW_KEYWORDS) and not any(
+                bad in title_l for bad in ('браузер', 'browser', 'chrome', 'edge', 'firefox', 'github', 'playground', 'libertycity', 'mapgenie')
+            ):
+                return True
+    except Exception:
+        pass
+    return False
 
 
-class RadioState:
+class YandexLogState:
+    """Tracks native yandex_radio.asi state independently so it NEVER clobbers SMTC mode."""
     def __init__(self) -> None:
         self.on = False
         self.play = False
+        self.paused = False
         self.key = ''
         self.pending = ''
         self.counter = 0
         self.stamp = 0.0
 
     def feed(self, line: str):
+        if 'game_paused=true' in line:
+            self.paused = True
+        elif 'game_paused=false' in line:
+            self.paused = False
+
         if any(s in line for s in ('link: sent next song', 'link: sent previous song', 'собираем музыку', 'Collecting music')):
             self.key = self.pending = ''
             self.stamp = time.monotonic()
@@ -121,6 +151,10 @@ class RadioState:
             self.stamp = time.monotonic()
             return old, self.key
         return None
+
+
+# Backward-compatible alias for QA tests
+RadioState = YandexLogState
 
 
 PLAYER_PROCESS_KEYWORDS = (
@@ -176,7 +210,7 @@ async def _poll_smtc(music_source: str = 'auto') -> Optional[Tuple[str, str]]:
                     continue
                 if src == 'yandex' and 'yandex' not in app_id:
                     continue
-                if src == 'browser' and not any(b in app_id for b in ('chrome', 'edge', 'firefox', 'yandex', 'opera', 'brave')):
+                if src == 'browser' and not any(b in app_id for b in ('chrome', 'edge', 'firefox', 'yandex', 'opera', 'brave', 'vivaldi', 'browser', '308046b0af4a39cb')):
                     continue
                 props = await sess.try_get_media_properties_async()
                 if not props:
@@ -260,89 +294,129 @@ async def run_loop(pid: int, game_exe: Path) -> None:
     radio_log = Path(os.getenv('RADIO_LOG_PATH', '')) if os.getenv('RADIO_LOG_PATH') else (game_exe.parent / 'plugins' / 'yandex_radio.log')
     vise_log = Path(os.getenv('VISE_LOG_PATH', '')) if os.getenv('VISE_LOG_PATH') else (game_exe.parent / 'vise.log')
     proc = ct.c_void_p(K.OpenProcess(0x100000, False, pid))
-    state = RadioState()
+    ylog = YandexLogState()
     task = None
     heard = seq = None
     last_key = ''
     last_t = 0.0
     active_key = ''
+    first_break_done = False
+
+    # Independent SMTC state (never clobbered by yandex_radio.log!)
     smtc_last_poll = 0.0
-    smtc_mode = False
+    smtc_playing = False
+    smtc_key = ''
+    smtc_app = ''
+    smtc_counter = 0
+    smtc_stamp = 0.0
+
+    # Active unified track state
+    cur_mode = ''  # 'ylog' or 'smtc'
+    cur_on = False
+    cur_play = False
+    cur_key = ''
+    cur_counter = 0
+    cur_stamp = 0.0
+
     log_fp = None
+    game_pids: set[int] = {pid}
+    pids_last_refresh = 0.0
 
     def alive() -> bool:
         return bool(proc and K.WaitForSingleObject(proc, 0) == 258)
 
     def active() -> bool:
-        return alive() and state.on and is_foreground(pid)
+        return alive() and cur_on and not ylog.paused and is_foreground(pid, game_pids)
 
     logging.info('ViceFM Companion attached to %s (pid=%d, music_source=%s)', game_exe.name, pid, music_source)
     print(f'[OK] Подключено к {game_exe.name} (источник музыки: {music_source})')
+    print('[INFO] Включите музыку в плеере или браузере и вернитесь в окно GTA VI.')
 
     try:
         while alive():
-            # 1) Feed yandex_radio.log if present and allowed by music_source
+            now = time.monotonic()
+            if now - pids_last_refresh >= 5.0:
+                pids_last_refresh = now
+                game_pids = {p_id for p_id, _ in find_game_processes()} | {pid}
+
+            # 1) Feed yandex_radio.log if present (tracks pause + native Yandex Music desktop app)
             use_ylog = music_source in ('auto', 'yandex') and radio_log.exists()
-            if use_ylog:
+            if radio_log.exists():
                 if log_fp is None:
                     log_fp = radio_log.open('rb')
                     log_fp.seek(max(0, radio_log.stat().st_size - 64000))
                 if log_fp.tell() > radio_log.stat().st_size:
                     log_fp.seek(0)
                 for raw in log_fp:
-                    state.feed(raw.decode('utf-8', 'replace'))
-                    smtc_mode = False
+                    ylog.feed(raw.decode('utf-8', 'replace'))
 
-            # 2) Universal Windows SMTC fallback/mode (Spotify, YouTube Music, VK, Apple Music, browser, etc.)
-            now = time.monotonic()
-            if (not use_ylog or not state.on) and (now - smtc_last_poll >= 0.65):
+            native_yandex_active = bool(use_ylog and ylog.on and ylog.play and ylog.key)
+
+            # 2) Poll universal Windows SMTC whenever native Yandex desktop session isn't actively feeding
+            if not native_yandex_active and (now - smtc_last_poll >= 0.65):
                 smtc_last_poll = now
                 smtc = await _poll_smtc(music_source)
                 if smtc:
                     s_key, s_app = smtc
-                    smtc_mode = True
-                    state.on = True
-                    state.play = True
-                    state.pending = s_key
-                    if s_key != state.key:
-                        state.key = s_key
-                        state.counter += 1
-                        state.stamp = now
+                    smtc_playing = True
+                    smtc_app = s_app
+                    if s_key != smtc_key:
+                        smtc_key = s_key
+                        smtc_counter += 1
+                        smtc_stamp = now
                         logging.info('SMTC track [%s]: %s', s_app, s_key)
-                        print(f'[ТРЕК] {s_key} ({s_app})')
-                elif smtc_mode:
-                    state.on = False
-                    state.play = False
+                        print(f'[ТРЕК • SMTC] {s_key} ({s_app})')
+                else:
+                    smtc_playing = False
+
+            # 3) Pick active source cleanly without cross-talk
+            if native_yandex_active:
+                if cur_mode != 'ylog':
+                    cur_mode = 'ylog'
+                    print('[ПЛЕЕР] Яндекс Музыка (встроенная станция в игре)')
+                cur_on, cur_play = ylog.on, ylog.play
+                cur_key, cur_counter, cur_stamp = ylog.key, ylog.counter, ylog.stamp
+            elif smtc_playing and smtc_key:
+                if cur_mode != 'smtc':
+                    cur_mode = 'smtc'
+                    print(f'[ПЛЕЕР] Внешний плеер / браузер через Windows SMTC ({smtc_app})')
+                cur_on, cur_play = True, True
+                cur_key, cur_counter, cur_stamp = smtc_key, smtc_counter, smtc_stamp
+            else:
+                cur_on, cur_play = False, False
 
             if task and task.done():
                 try:
                     if task.result():
                         heard, last_key, last_t = seq, active_key, time.monotonic()
+                        first_break_done = True
                 except Exception:
                     logging.exception('break error')
                     heard = seq
                 task = None
 
-            if not task and state.counter != heard and state.key and state.key == last_key and (time.monotonic() - last_t) < 420.0:
-                heard = state.counter
+            if not task and cur_counter != heard and cur_key and cur_key == last_key and (time.monotonic() - last_t) < 420.0:
+                heard = cur_counter
 
-            if not task and state.counter != heard and state.key and state.key == state.pending and state.play and active() and (time.monotonic() - state.stamp) > 0.90:
-                seq, active_key = state.counter, state.key
-                def valid(n=seq, k=state.key):
-                    return active() and state.play and state.counter == n and state.key == k and state.pending == k
-                async def _job(k=state.key, v=valid):
+            if not task and cur_counter != heard and cur_key and cur_play and active() and (time.monotonic() - cur_stamp) > 0.90:
+                seq, active_key = cur_counter, cur_key
+                want_force = not first_break_done
+                def valid(n=seq, k=cur_key):
+                    return active() and cur_play and cur_counter == n and cur_key == k
+                async def _job(k=cur_key, v=valid, f_first=want_force):
                     try:
-                        res = await asyncio.wait_for(engine.make_break(k, vise_log_path=vise_log), 42)
+                        res = await asyncio.wait_for(engine.make_break(k, vise_log_path=vise_log, force=f_first), 42)
                         if res is None or not v():
                             return True
                         print(f'[ЭФИР] Ведущие выходят в эфир перед треком: {k}')
                         return await play_with_ducking(pack_wav(*res), v)
                     except Exception as e:
-                        logging.info('offline/music-only fallback (%s)', type(e).__name__)
+                        logging.warning('break skipped/fallback (%s: %s)', type(e).__name__, e)
+                        print(f'[ИНФО] Пропуск выхода ведущих ({type(e).__name__}) — продолжается музыка.')
                         return True
                 task = asyncio.create_task(_job())
 
-            await asyncio.sleep(0.12 if state.on else 0.45)
+            await asyncio.sleep(0.12 if cur_on else 0.45)
     finally:
         if log_fp:
             try:
@@ -363,7 +437,7 @@ if __name__ == '__main__':
     if not mutex or ct.get_last_error() == 183:
         sys.exit(0)
     print('============================================================')
-    print('  Русский Вайс-Сити — ИИ-радио (GTA VI) v1.5')
+    print('  Русский Вайс-Сити — ИИ-радио (GTA VI) v1.5.2')
     print('  Ожидание запуска игры (vodka / vodka-continued / tequila)...')
     print('============================================================')
     while True:

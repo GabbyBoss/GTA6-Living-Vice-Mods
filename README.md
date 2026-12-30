@@ -4,7 +4,7 @@
 
 **Русские ведущие, новости Вайс-Сити, погода и плавные музыкальные переходы поверх вашего плейлиста**
 
-[![Release](https://img.shields.io/badge/release-v1.5.1-ff2e88?style=flat-square)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/tag/v1.5.1)
+[![Release](https://img.shields.io/badge/release-v1.5.2-ff2e88?style=flat-square)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/tag/v1.5.2)
 [![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-00b8d4?style=flat-square)](#требования-и-совместимость)
 [![GPU Load](https://img.shields.io/badge/GPU%20load-0%25-2ecc71?style=flat-square)](#что-услышит-игрок)
 [![License](https://img.shields.io/badge/license-MIT-6c757d?style=flat-square)](LICENSE)
@@ -19,9 +19,9 @@
 
 <br>
 
-### [Скачать установщик — RusskiyViceCity-v1.5.1-Installer.exe (35.2 МБ)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.5.1/RusskiyViceCity-v1.5.1-Installer.exe)
+### [Скачать установщик — RusskiyViceCity-v1.5.2-Installer.exe (36.7 МБ)](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.5.2/RusskiyViceCity-v1.5.2-Installer.exe)
 
-<sub>Актуальная версия: **v1.5.1** · Всё внутри одного `.exe` · Работает в РФ без VPN и без API-ключей</sub>
+<sub>Актуальная версия: **v1.5.2** · Всё внутри одного `.exe` · Работает в РФ без VPN и без API-ключей</sub>
 
 </div>
 
@@ -63,7 +63,7 @@
 ## Окно установщика и настройки
 
 <div align="center">
-  <img src="assets/installer_gui.png" alt="Реальный скриншот окна установщика RusskiyViceCity-v1.5.1-Installer.exe" width="540">
+  <img src="assets/installer_gui.png" alt="Реальный скриншот окна установщика RusskiyViceCity-v1.5.2-Installer.exe" width="540">
 </div>
 
 Прямо в окне установщика настраиваются:
@@ -80,7 +80,7 @@
 
 ## Установка
 
-1. Скачайте [**RusskiyViceCity-v1.5.1-Installer.exe**](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.5.1/RusskiyViceCity-v1.5.1-Installer.exe) (35.2 МБ) и запустите его.
+1. Скачайте [**RusskiyViceCity-v1.5.2-Installer.exe**](https://github.com/GabbyBoss/GTA6-Living-Vice-Mods/releases/download/v1.5.2/RusskiyViceCity-v1.5.2-Installer.exe) (36.7 МБ) и запустите его.
 2. Отметьте нужную сборку GTA VI, выберите голоса, имена, формат эфира и источник музыки.
    - Ничего заранее устанавливать не нужно: установщик сам проверит и при необходимости установит **VISE 0.9.5 (MIT)**, игровые ASI-плагины радиостанции, иконку станции, Microsoft Visual C++ x64, портативный Python 3.11 и все библиотеки.
    - Все существующие файлы в папке игры сохраняются с резервной копией `.bak`, ваши `vise.ini` и `yandex_radio.toml` не перезаписываются.
@@ -95,6 +95,7 @@
 4. **Наслаждайтесь эфиром:** музыка из вашего плеера звучит прямо в игре, а каждые **1–3 трека** плавно приглушается, когда в эфир выходят ведущие с объявлением трека, игровым временем Вайс-Сити, прогнозом погоды, дуэтами и новостями.
 
 > **Полезно знать:**
+> - **Десктопная Яндекс Музыка** интегрируется прямо в магнитолу машины и показывает трек в колесе радио, а **браузеры / Spotify / VK / YouTube Music / Apple Music / AIMP** работают через Windows SMTC с плавным приглушением звука и живыми ведущими при запущенном ярлыке `RusskiyViceCity-Radio.exe`.
 > - На паузе, в меню или когда радио в машине выключено — ведущие автоматически молчат и не перебивают кат-сцены.
 > - В режиме без **Google Gemini AI** (встроенные голоса Edge-TTS или Fish Audio) всё работает **в РФ полностью без VPN**. Если вы включили галочку **Google Gemini AI** для уникальных ИИ-диалогов — держите включённым VPN.
 
@@ -136,6 +137,6 @@
 
 - Works alongside **any Windows music player** (Spotify, Yandex Music, YouTube Music, Apple Music, VK Music, SoundCloud, AIMP, browsers) via Windows SMTC with smooth cosine audio ducking and **0% GPU overhead**.
 - Announces the actual playing track & artist every 1–3 songs, reacts to in-game Vice City weather and time (`vise.log`), and mixes in GTA-universe *Weazel News* bulletins and commercials.
-- **Single-file Windows GUI installer** (`RusskiyViceCity-v1.5.1-Installer.exe`, 35.2 MB) bundles portable Python 3.11, all dependencies, MIT-licensed VISE 0.9.5 core, and radio plugins. Supports free no-key **Microsoft Edge-TTS**, **Fish Audio** (built-in or custom `.wav`/`.flac` voice cloning), solo/duet toggle, customizable host names, and optional **Google Gemini** AI dialogues.
+- **Single-file Windows GUI installer** (`RusskiyViceCity-v1.5.2-Installer.exe`, 36.7 MB) bundles portable Python 3.11, all dependencies, MIT-licensed VISE 0.9.5 core, and radio plugins. Supports free no-key **Microsoft Edge-TTS**, **Fish Audio** (built-in or custom `.wav`/`.flac` voice cloning), solo/duet toggle, customizable host names, and optional **Google Gemini** AI dialogues.
 
 Licensed under the [MIT License](LICENSE).
